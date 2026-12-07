@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meine Weltkarte – Prototyp</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{--ink:#1f2933;--mute:#6b7785;--line:#d9dee4;--bg:#f6f7f9;--ok:#1b8a4b;--warn:#c77700;--bad:#c0392b;--accent:#2457c5}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:3000}
+#login .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;width:min(92vw,380px)}
+#login h1{font-size:20px;margin:0 0 6px}
+#login p{color:var(--mute);font-size:14px;margin:0 0 16px;line-height:1.45}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:16px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;color:var(--ink)}
+button:hover{background:#eef1f5}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1c47a6}
+button:disabled{opacity:.45;cursor:default}
+#err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+#app{display:none;height:100%;grid-template-columns:340px 1fr}
+#app.on{display:grid}
+#side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#fff}
+#head{padding:12px 14px;border-bottom:1px solid var(--line)}
+#head h1{font-size:16px;margin:0}
+#head .sub{font-size:12px;color:var(--mute);margin-top:2px}
+#bar{height:7px;background:#e6e9ee;border-radius:4px;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+#list{flex:1;overflow:auto;padding:6px 0}
+.lay{padding:6px 14px 2px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.lay input{margin:0}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.row{margin:2px 8px;padding:8px 10px;border:1px solid transparent;border-radius:8px;cursor:pointer}
+.row:hover{background:var(--bg)}
+.row.act{border-color:var(--accent);background:#eef3ff}
+.row .t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.row .m{font-size:12px;color:var(--mute);margin-top:2px}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.gefunden{color:var(--ok);border-color:var(--ok)}
+.chip.knapp{color:var(--warn);border-color:var(--warn)}
+.chip.falsch{color:var(--bad);border-color:var(--bad)}
+#tools{padding:10px 14px;border-top:1px solid var(--line);background:var(--bg);font-size:13px;display:none}
+#tools.on{display:block}
+#tools .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#own,#raumBox{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;max-height:45vh;overflow:auto}
+#own summary,#raumBox summary{cursor:pointer;font-weight:600}
+.r{display:flex;gap:6px;margin-top:6px}
+.r input[type=text],.r textarea,.r select{flex:1;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.hint2{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.4}
+#raumList .it{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line);margin-top:6px;font-size:13px}
+.fld{margin-top:8px}.fld label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}.fld input,.fld textarea{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.ok{color:var(--ok)}.no{color:var(--bad)}.mid{color:var(--warn)}
+.pop img{max-width:230px;border-radius:6px;display:block;margin:6px 0}
+#foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#foot .hint{font-size:12px;color:var(--mute);flex-basis:100%}
+#out{display:none;padding:10px 14px;border-top:1px solid var(--line)}
+#out.on{display:block}
+#out textarea{width:100%;height:90px;font:12px ui-monospace,Menlo,monospace}
+#map{height:100%;background:#cfe3f2}
+.pin{width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.vtx{background:#fff;border:2px solid #333;border-radius:50%}
+.leaflet-container{font:inherit}
+.bsw{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.bsw button{border:0;border-radius:0;padding:7px 12px;font-size:13px}
+.bsw button.on{background:var(--accent);color:#fff}
+.cname{font-size:11px;color:#4a4a4a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;font-weight:500}
+@media(max-width:820px){#app.on{grid-template-columns:1fr;grid-template-rows:46vh 1fr}#side{order:2;border-right:0;border-top:1px solid var(--line)}#map{order:1}}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="box">
+    <h1>Meine Weltkarte</h1>
+    <p>Gib deinen persönlichen Code ein. Er bestimmt, welche Objekte du auf deiner Karte eintragen musst. Dein Code ist nur für dich.</p>
+    <input id="code" type="text" placeholder="Code, z. B. TEST-01" autocomplete="off" autocapitalize="characters">
+    <div id="err"></div>
+    <div style="margin-top:12px"><button class="primary" id="go">Los geht's</button></div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="side">
+    <div id="head">
+      <h1>Meine Weltkarte</h1>
+      <div class="sub" id="who"></div><div class="sub" id="sbst"></div>
+      <div id="bar"><i></i></div>
+      <div class="sub" id="prog"></div>
+    </div>
+    <div id="list"></div>
+    <div id="tools"></div>
+    <details id="raumBox">
+      <summary>Mein Raum</summary>
+      <div class="hint2">Schulweg, Wohnort, Lieblingsplatz, Laupen, Bern. Setze deinen Wohnort nur ungefähr (Quartier, nicht dein Haus). Fotografiere keine Personen.</div>
+      <div class="r"><select id="raumKat"><option>Schulweg</option><option>Wohnort (ungefähr)</option><option>Lieblingsplatz</option><option>Laupen</option><option>Bern</option><option>Anderes</option></select></div>
+      <div class="r"><input type="text" id="raumTitel" placeholder="Titel, z. B. Bushaltestelle"></div>
+      <div class="r"><textarea id="raumText" rows="2" placeholder="Was zeigt dein Foto? (1 bis 2 Sätze)"></textarea></div>
+      <div class="r"><input type="file" id="raumFoto" accept="image/*"></div>
+      <div class="r"><button id="raumTiles">Strassenkarte</button><button id="raumAdd" class="primary">Auf Karte setzen</button></div>
+      <div id="raumMsg" class="hint2"></div>
+      <div id="raumList"></div>
+    </details>
+    <details id="own">
+      <summary>Mein eigenes Thema</summary>
+      <div class="r"><input type="text" id="ownName" placeholder="Thema, z. B. Fussballstadien"></div>
+      <div class="r"><input type="text" id="ownLabel" placeholder="Name des Ortes"><button id="ownAdd">Setzen</button></div>
+    </details>
+    <div id="foot">
+      <button id="help">Hilfe: Karte mit Namen</button>
+      <button id="exp" class="primary">Abgabe erzeugen</button>
+      <div class="hint">Die Hilfe-Karte wird in deiner Abgabe vermerkt.</div>
+    </div>
+    <div id="out"><textarea id="outTxt" readonly></textarea><div style="margin-top:6px;display:flex;gap:6px"><button id="cp">Kopieren</button><button id="dl">Als Datei speichern</button></div></div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script>/*LEAFLET_JS*/</script>
+<script>
+var DATA = /*DATA*/;
+DATA.relief = /*RELIEF*/;
+(function(){
+'use strict';
+
+/* ---------- Konstanten ---------- */
+var LAYERS = {
+  staedte:{name:'Städte', color:'#d6336c'},
+  fluesse:{name:'Flüsse', color:'#1c7ed6'},
+  inseln:{name:'Inseln', color:'#f08c00'},
+  wuesten:{name:'Wüsten', color:'#c9a227'},
+  gebirge:{name:'Gebirge und Berge', color:'#8a5a2b'},
+  wasserfaelle:{name:'Wasserfälle', color:'#0ca678'},
+  bauwerke:{name:'Bauwerke', color:'#495057'},
+  geschichte:{name:'Geschichte', color:'#c92a2a'},
+  eigen:{name:'Mein Thema', color:'#7048e8'},
+  raum:{name:'Mein Raum', color:'#e8590c'}
+};
+var LAYER_ORDER = ['staedte','fluesse','inseln','wuesten','gebirge','wasserfaelle','bauwerke','geschichte'];
+var KIND_TYPE = {city:'point', island:'point', fall:'point', bau:'point', river:'line', route:'line', area:'poly'};
+var KIND_LABEL = {point:'Stecknadel', line:'Linie', poly:'Fläche'};
+var VERSION = 'proto-1';
+
+/* Toleranzen (km bzw. Anteil) */
+var TOL = {
+  cityOk:40, cityNear:150,
+  islandOk:40, islandNear:200,
+  lineStep:25, lineOk:90, lineNear:200,
+  lineCovOk:0.6, linePrecOk:0.6, lineCovNear:0.3, linePrecNear:0.3,
+  areaTol:60, areaOk:0.5, areaNear:0.25,
+  stOk:25, stNear:100, hOk:0.25, hNear:0.5
+};
+
+/* ---------- Hilfsfunktionen ---------- */
+function $(id){return document.getElementById(id);}
+function el(tag, cls, text){var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;}
+function rad(d){return d*Math.PI/180;}
+function hav(lon1,lat1,lon2,lat2){
+  var dLat=rad(lat2-lat1), dLon=rad(lon2-lon1);
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function sampleLine(coords, step){
+  var out=[]; if(!coords.length) return out; out.push(coords[0]);
+  for(var i=1;i<coords.length;i++){
+    var a=coords[i-1], b=coords[i], d=hav(a[0],a[1],b[0],b[1]);
+    var n=Math.max(1,Math.round(d/step));
+    for(var k=1;k<=n;k++) out.push([a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n]);
+  }
+  return out;
+}
+function inRing(lon,lat,ring){
+  var c=false;
+  for(var i=0,j=ring.length-1;i<ring.length;j=i++){
+    var xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+    if(((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi)+xi)) c=!c;
+  }
+  return c;
+}
+function inRings(lon,lat,rings){for(var i=0;i<rings.length;i++) if(inRing(lon,lat,rings[i])) return true; return false;}
+function minDist(p, pts){
+  var m=Infinity;
+  for(var i=0;i<pts.length;i++){var d=hav(p[0],p[1],pts[i][0],pts[i][1]); if(d<m) m=d;}
+  return m;
+}
+function seedFrom(str){
+  var h=2166136261>>>0;
+  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i); h=Math.imul(h,16777619)>>>0;}
+  return h>>>0;
+}
+function mulberry(a){
+  return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+}
+function objSet(code){
+  var rnd=mulberry(seedFrom(code)), ids=DATA.core.slice();
+  DATA.pools.forEach(function(pg){
+    var pool=pg.ids.slice();
+    for(var i=pool.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)); var t=pool[i]; pool[i]=pool[j]; pool[j]=t;}
+    ids=ids.concat(pool.slice(0,pg.draw));
+  });
+  return DATA.objs.filter(function(o){return ids.indexOf(o.id)>=0;});
+}
+
+/* ---------- Referenzdaten vorbereiten (einmalig) ---------- */
+DATA.objs.forEach(function(o){
+  if(o.kind==='river'||o.kind==='route'){
+    o._samples=[]; o.ref.lines.forEach(function(l){o._samples=o._samples.concat(sampleLine(l,TOL.lineStep));});
+  }
+  if(o.kind==='island'||o.kind==='area'){
+    o._edge=[]; o.ref.rings.forEach(function(r){o._edge=o._edge.concat(sampleLine(r,15));});
+    var b=[Infinity,Infinity,-Infinity,-Infinity];
+    o.ref.rings.forEach(function(r){r.forEach(function(p){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);});});
+    o._bbox=b;
+  }
+});
+
+/* ---------- Prüfungen ---------- */
+function bboxOf(pts){
+  var b=[Infinity,Infinity,-Infinity,-Infinity];
+  pts.forEach(function(q){b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1]);});
+  return b;
+}
+/* Anteil der Rasterpunkte innerhalb von «inside», die auch «test» erfüllen (gewichtet mit cos(Breite)) */
+function coverage(b, inside, test){
+  var N=70, tot=0, hit=0;
+  for(var gy=0;gy<N;gy++){
+    var lat=b[1]+(b[3]-b[1])*(gy+0.5)/N, w=Math.cos(rad(lat));
+    for(var gx=0;gx<N;gx++){
+      var lon=b[0]+(b[2]-b[0])*(gx+0.5)/N;
+      if(!inside(lon,lat)) continue;
+      tot+=w; if(test(lon,lat)) hit+=w;
+    }
+  }
+  return tot>0?hit/tot:0;
+}
+function checkObj(o, coords){
+  if(o.kind==='city'){
+    var d=hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]);
+    return d<=TOL.cityOk?'gefunden':(d<=TOL.cityNear?'knapp':'falsch');
+  }
+  if(o.kind==='fall'||o.kind==='bau'){
+    var ds=hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]);
+    return ds<=TOL.stOk?'gefunden':(ds<=TOL.stNear?'knapp':'falsch');
+  }
+  if(o.kind==='island'){
+    var p=coords[0];
+    if(inRings(p[0],p[1],o.ref.rings)) return 'gefunden';
+    var dd=minDist(p,o._edge);
+    return dd<=TOL.islandOk?'gefunden':(dd<=TOL.islandNear?'knapp':'falsch');
+  }
+  if(o.kind==='river'||o.kind==='route'){
+    var mine=sampleLine(coords,TOL.lineStep), lt=o.ref.tol||TOL.lineOk;
+    var cov=0,i;
+    for(i=0;i<o._samples.length;i++) if(minDist(o._samples[i],mine)<=lt) cov++;
+    cov/=o._samples.length;
+    var prec=0;
+    for(i=0;i<mine.length;i++) if(minDist(mine[i],o._samples)<=lt) prec++;
+    prec/=mine.length;
+    window.__dbg={cov:cov,prec:prec};
+    /* Unvollständige Referenz (z. B. Nil): Präzision weniger streng */
+    var pOk=o.ref.partial?0.45:TOL.linePrecOk, pNear=o.ref.partial?0.2:TOL.linePrecNear;
+    if(cov>=TOL.lineCovOk && prec>=pOk) return 'gefunden';
+    if(cov>=TOL.lineCovNear && prec>=pNear) return 'knapp';
+    return 'falsch';
+  }
+  if(o.kind==='area'){
+    /* Toleranter Flächenvergleich: Rasterpunkte der einen Fläche zählen als getroffen,
+       wenn sie in der anderen liegen oder höchstens TOL.areaTol km vom Rand entfernt sind. */
+    var ring=coords, mine=sampleLine(ring.concat([ring[0]]),15);
+    var recall=coverage(o._bbox,function(x,y){return inRings(x,y,o.ref.rings);},function(x,y){return inRing(x,y,ring)||minDist([x,y],mine)<=TOL.areaTol;});
+    var mb=bboxOf(ring);
+    var prec2=coverage(mb,function(x,y){return inRing(x,y,ring);},function(x,y){return inRings(x,y,o.ref.rings)||minDist([x,y],o._edge)<=TOL.areaTol;});
+    window.__dbg={recall:recall,prec:prec2};
+    var sc=Math.min(recall,prec2);
+    return sc>=TOL.areaOk?'gefunden':(sc>=TOL.areaNear?'knapp':'falsch');
+  }
+  return 'falsch';
+}
+function checkHoehe(o,h){
+  if(!(h>0)) return 'offen';
+  var r=Math.abs(h-o.ref.h)/o.ref.h;
+  return r<=TOL.hOk?'gefunden':(r<=TOL.hNear?'knapp':'falsch');
+}
+function countSentences(txt){
+  var m=(txt||'').replace(/\d+[.,]\d+/g,'0').match(/[^.!?]*[A-Za-zÄÖÜäöüéèà][^.!?]*[.!?]+/g);
+  return m?m.length:0;
+}
+var MSG={gefunden:'Gefunden. Gut gemacht!', knapp:'Knapp daneben. Schau nochmals genau hin.', falsch:'Nicht gefunden. Recherchiere nochmals.'};
+
+/* ---------- Zustand ---------- */
+var S=null, objs=[], map=null, groups={}, tileLayer=null, tileMode=null, curBasis=null, active=null, draw=null, ownGroup=null, raumPending=null, raumMode=false;
+function storeKey(){return 'weltkarte-'+VERSION+'-'+S.code;}
+var SB={url:'https://kjmzblcqbbekgntalotz.supabase.co', key:'sb_publishable_FRecdNv0dRQUpCFpYB6iZg_pnu_xPqY'};
+var sbOn=!/[?&]local\b/.test(location.search)&&location.protocol!=='file:'||false, sbTimer=null, sbBusy=false;
+function sbRpc(fn,body){
+  return fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+}
+function sbStatus(t,bad){ var e=document.getElementById('sbst'); if(e){ e.textContent=t; e.style.color=bad?'#b3261e':''; } }
+function sbPush(){
+  if(!sbOn||!S) return;
+  clearTimeout(sbTimer);
+  sbTimer=setTimeout(function(){
+    if(sbBusy){ sbPush(); return; }
+    sbBusy=true; sbStatus('Speichert …');
+    sbRpc('motw_speichern',{p_code:S.code,p_stand:S}).then(function(ok){
+      sbBusy=false; sbStatus(ok===true?'Gespeichert ✓':'Nicht gespeichert (zu gross?)', ok!==true);
+    }).catch(function(){ sbBusy=false; sbStatus('Offline – nur auf diesem Gerät gespeichert', true); });
+  },1500);
+}
+function save(){
+  try{ localStorage.setItem(storeKey(), JSON.stringify(S)); sbPush(); return true; }catch(e){ sbPush(); return false; }
+}
+function loadState(code,srv){
+  var st=null;
+  try{ var r=localStorage.getItem('weltkarte-'+VERSION+'-'+code); if(r) st=JSON.parse(r); }catch(e){}
+  if(srv && srv.code){ if(!st || (srv.start && st.start===srv.start && JSON.stringify(srv).length>=JSON.stringify(st).length) || !st.feats || Object.keys(srv.feats||{}).length>=Object.keys(st.feats||{}).length) st=srv; }
+  if(st&&!st.raum) st.raum=[];
+  return st||{code:code, start:new Date().toISOString(), feats:{}, own:{name:'', pins:[]}, raum:[], hilfe:0, version:VERSION};
+}
+
+/* ---------- Karte ---------- */
+function initMap(){
+  map=L.map('map',{worldCopyJump:false,minZoom:1,maxZoom:18,zoomControl:true,doubleClickZoom:false,attributionControl:false});
+  map.setView([25,10],2);
+  map.createPane('base'); map.getPane('base').style.zIndex=150;
+  var basis={};
+  var lakes=L.geoJSON(DATA.lakes,{pane:'base',interactive:false,style:{color:'#aacbe4',weight:.5,fillColor:'#cfe3f2',fillOpacity:1}});
+  basis.politisch=L.layerGroup([
+    L.geoJSON(DATA.land,{pane:'base',interactive:false,style:{color:'#aeb7a8',weight:.7,fillColor:'#f4f0e6',fillOpacity:1}}), lakes]);
+  basis.umriss=L.layerGroup([
+    L.geoJSON(DATA.outline,{pane:'base',interactive:false,style:{color:'#b9b19c',weight:.7,fillColor:'#f4f0e6',fillOpacity:1}}), lakes]);
+  basis.physisch=L.imageOverlay(DATA.relief,[[-85.0511,-180],[85.0511,180]],{pane:'base',interactive:false});
+  var cur=null;
+  function setBasis(k){
+    if(cur) map.removeLayer(basis[cur]);
+    cur=k; curBasis=k; basis[k].addTo(map);
+    document.getElementById('map').style.background=(k==='physisch')?'#a9c7e0':'#cfe3f2';
+    var bs=document.querySelectorAll('.bsw button[data-k]'); for(var i=0;i<bs.length;i++) bs[i].className=bs[i].getAttribute('data-k')===k?'on':'';
+    if(S){S.basis=k; save();}
+    var lb=document.getElementById('lbtn'); if(lb) lb.style.display=(k==='politisch')?'':'none';
+    refreshLabels();
+  }
+  var labelGroup=L.layerGroup();
+  DATA.labels.forEach(function(l){
+    var m=L.marker([l[2],l[1]],{interactive:false,keyboard:false,icon:L.divIcon({className:'cname',html:l[0],iconSize:[0,0]})}); m._minz=Math.max(2,Math.round(l[3])); labelGroup.addLayer(m);
+  });
+  function refreshLabels(){
+    var on=S&&S.laender&&cur==='politisch', z=map.getZoom();
+    labelGroup.eachLayer(function(m){var e=m.getElement&&m.getElement(); if(!on){ if(map.hasLayer(m)) map.removeLayer(m); return;} 
+      if(z>=m._minz){ if(!map.hasLayer(m)) m.addTo(map);} else if(map.hasLayer(m)) map.removeLayer(m);});
+  }
+  map.on('zoomend',refreshLabels);
+  var Ctl=L.Control.extend({options:{position:'topright'},onAdd:function(){
+    var d=L.DomUtil.create('div','bsw');
+    [['politisch','Politisch'],['physisch','Physisch'],['umriss','Nur Umriss']].forEach(function(p){
+      var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){setBasis(p[0]);}; d.appendChild(b);
+    });
+    var lb=document.createElement('button'); lb.id='lbtn'; lb.textContent='Ländernamen'; lb.style.borderLeft='1px solid #d9dee4';
+    lb.className=(S&&S.laender)?'on':'';
+    lb.onclick=function(){S.laender=!S.laender; if(S.laender) S.laenderBenutzt=true; lb.className=S.laender?'on':''; save(); refreshLabels();};
+    d.appendChild(lb);
+    L.DomEvent.disableClickPropagation(d); return d;}});
+  new Ctl().addTo(map);
+  setBasis((S&&basis[S.basis])?S.basis:'politisch');
+  LAYER_ORDER.concat(['eigen','raum']).forEach(function(k){groups[k]=L.layerGroup().addTo(map);});
+  map.on('click',onMapClick);
+}
+function pinIcon(color){return L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'"></div>',iconSize:[20,20],iconAnchor:[6,22]});}
+function style(layerKey){var c=LAYERS[layerKey].color; return {color:c,weight:(layerKey==='fluesse'||layerKey==='geschichte')?3:2,fillColor:c,fillOpacity:.35};}
+
+function drawFinal(o){
+  var f=S.feats[o.id]; if(!f) return;
+  var g=groups[o.layer], ll=f.coords.map(function(c){return [c[1],c[0]];}), lyr;
+  if(f._lyr){g.removeLayer(f._lyr);}
+  var t=KIND_TYPE[o.kind];
+  if(t==='point') lyr=L.marker(ll[0],{icon:pinIcon(LAYERS[o.layer].color),title:o.name});
+  else if(t==='line') lyr=L.polyline(ll,style(o.layer));
+  else lyr=L.polygon(ll,style(o.layer));
+  lyr.bindTooltip(o.name,{sticky:true});
+  if(o.kind==='fall'||o.kind==='bau') lyr.bindPopup(function(){return popupNode(o);},{maxWidth:260});
+  lyr.addTo(g);
+  Object.defineProperty(f,'_lyr',{value:lyr,enumerable:false,writable:true,configurable:true});
+}
+function popupNode(o){
+  var f=S.feats[o.id]||{}, d=f.detail||{}, n=el('div','pop');
+  var b=el('strong',null,o.name); n.appendChild(b);
+  if(d.hoehe) n.appendChild(el('div',null,o.ref.hlabel+': '+d.hoehe.toLocaleString('de-CH')));
+  if(d.foto&&/^https:\/\//.test(d.foto)){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
+  if(d.text) n.appendChild(el('div',null,d.text));
+  if(d.quelle) n.appendChild(el('div','hint2','Quelle: '+d.quelle));
+  if(!d.hoehe&&!d.text) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
+  return n;
+}
+function removeFinal(o){
+  var f=S.feats[o.id]; if(f&&f._lyr) groups[o.layer].removeLayer(f._lyr);
+}
+
+/* ---------- Zeichnen ---------- */
+function startDraw(o){
+  cancelDraw();
+  if(tileMode==='strassen') setTiles(null);
+  raumMode=false; ownMode=false;
+  active=o; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
+  renderList(); renderTools();
+}
+function cancelDraw(){
+  if(draw&&draw.tmp) map.removeLayer(draw.tmp);
+  draw=null; active=null; renderList(); renderTools();
+}
+function onMapClick(e){
+  if(draw&&active){
+    var o=active, t=KIND_TYPE[o.kind], p=[+e.latlng.lng.toFixed(4), +e.latlng.lat.toFixed(4)];
+    if(t==='point'){ draw.pts=[p]; finishDraw(); return; }
+    draw.pts.push(p);
+    draw.tmp.clearLayers();
+    var ll=draw.pts.map(function(c){return [c[1],c[0]];});
+    draw.pts.forEach(function(c){L.marker([c[1],c[0]],{icon:L.divIcon({className:'vtx',iconSize:[10,10]}),interactive:false}).addTo(draw.tmp);});
+    if(ll.length>1) (t==='poly'&&ll.length>2?L.polygon:L.polyline)(ll,{color:LAYERS[o.layer].color,weight:2,dashArray:'5 5',interactive:false}).addTo(draw.tmp);
+    renderTools();
+    return;
+  }
+  if(raumMode&&raumPending){
+    S.raum.push({kat:raumPending.kat,titel:raumPending.titel,text:raumPending.text,foto:raumPending.foto,coords:[+e.latlng.lng.toFixed(5),+e.latlng.lat.toFixed(5)],zeit:new Date().toISOString()});
+    raumPending=null; raumMode=false; $('raumAdd').textContent='Auf Karte setzen';
+    $('raumTitel').value=''; $('raumText').value=''; $('raumFoto').value='';
+    if(!save()) $('raumMsg').textContent='Speicher voll: Ein Foto kann nicht gesichert werden. Gib deine Abgabe ab und lösche Fotos, die du nicht brauchst.';
+    drawRaum(); renderRaumList(); return;
+  }
+  if(ownMode){
+    var label=$('ownLabel').value.trim(); if(!label) return;
+    var nm=$('ownName').value.trim(); S.own.name=nm;
+    S.own.pins.push({label:label, coords:[+e.latlng.lng.toFixed(4), +e.latlng.lat.toFixed(4)], zeit:new Date().toISOString()});
+    $('ownLabel').value=''; ownMode=false; $('ownAdd').textContent='Setzen';
+    save(); drawOwn();
+  }
+}
+function finishDraw(){
+  if(!draw||!active) return;
+  var o=active, t=KIND_TYPE[o.kind], need=t==='point'?1:(t==='line'?2:3);
+  if(draw.pts.length<need) return;
+  removeFinal(o);
+  var prev=S.feats[o.id]||{versuche:0};
+  var res=checkObj(o,draw.pts);
+  S.feats[o.id]={coords:draw.pts.slice(), status:res, versuche:prev.versuche+1, zeit:new Date().toISOString(), detail:prev.detail||null,
+    hilfen:{karteMitNamen:tileMode==='hilfe', laendernamen:!!(S.laender&&curBasis==='politisch')}};
+  map.removeLayer(draw.tmp); draw=null; var done=active; active=null;
+  drawFinal(done); save(); renderList();
+  if(done.kind==='fall'||done.kind==='bau') renderDetail(done,MSG[res]); else renderTools(MSG[res]);
+}
+function undoPoint(){
+  if(!draw) return; draw.pts.pop(); draw.tmp.clearLayers();
+  var t=KIND_TYPE[active.kind], ll=draw.pts.map(function(c){return [c[1],c[0]];});
+  draw.pts.forEach(function(c){L.marker([c[1],c[0]],{icon:L.divIcon({className:'vtx',iconSize:[10,10]}),interactive:false}).addTo(draw.tmp);});
+  if(ll.length>1) (t==='poly'&&ll.length>2?L.polygon:L.polyline)(ll,{color:LAYERS[active.layer].color,weight:2,dashArray:'5 5',interactive:false}).addTo(draw.tmp);
+  renderTools();
+}
+function deleteFeat(o){
+  removeFinal(o); delete S.feats[o.id]; save(); renderList(); renderTools();
+}
+
+/* ---------- Eigene Ebene ---------- */
+var ownMode=false;
+function drawOwn(){
+  groups.eigen.clearLayers();
+  S.own.pins.forEach(function(p){
+    L.marker([p.coords[1],p.coords[0]],{icon:pinIcon(LAYERS.eigen.color)}).bindTooltip(p.label,{sticky:true}).addTo(groups.eigen);
+  });
+}
+
+/* ---------- Oberfläche ---------- */
+function statusOf(o){var f=S.feats[o.id]; return f?f.status:'offen';}
+var STAT_TXT={offen:'offen',gefunden:'gefunden',knapp:'knapp',falsch:'nicht gefunden'};
+function renderList(){
+  var box=$('list'); box.innerHTML='';
+  var ok=0;
+  LAYER_ORDER.forEach(function(k){
+    var items=objs.filter(function(o){return o.layer===k;}); if(!items.length) return;
+    var h=el('div','lay'); var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=map.hasLayer(groups[k]);
+    cb.title='Ebene ein- oder ausblenden';
+    cb.onchange=function(){ if(cb.checked) groups[k].addTo(map); else map.removeLayer(groups[k]); };
+    var sw=el('span','sw'); sw.style.background=LAYERS[k].color;
+    h.appendChild(cb); h.appendChild(sw); h.appendChild(el('span',null,LAYERS[k].name+' ('+items.length+')'));
+    box.appendChild(h);
+    items.forEach(function(o){
+      var st=statusOf(o); if(st==='gefunden') ok++;
+      var r=el('div','row'+(active&&active.id===o.id?' act':''));
+      var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
+      r.appendChild(t);
+      var f=S.feats[o.id];
+      var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuche: '+f.versuche:'');
+      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Foto '+(d.foto?'✓':'–')+' · Sätze '+(d.saetze||0)+'/5';}
+      r.appendChild(el('div','m',meta));
+      r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
+      box.appendChild(r);
+    });
+  });
+  $('bar').firstChild.style.width=(100*ok/objs.length)+'%';
+  $('prog').textContent=ok+' von '+objs.length+' gefunden';
+}
+function renderTools(msg){
+  var t=$('tools'); t.innerHTML='';
+  if(!active && !msg){t.className=''; return;}
+  t.className='on';
+  if(msg){ t.appendChild(el('div',null,msg)); if(!active) return; }
+  var ty=KIND_TYPE[active.kind];
+  var txt= ty==='point' ? 'Klicke auf die Karte, um die Stecknadel für «'+active.name+'» zu setzen.'
+         : (ty==='line' ? 'Klicke Punkt für Punkt entlang von «'+active.name+'» und drücke dann «Fertig».'
+         : 'Klicke rund um «'+active.name+'» die Eckpunkte und drücke dann «Fertig».');
+  t.appendChild(el('div',null,txt));
+  var b=el('div','btns');
+  if(ty!=='point'){
+    var need=ty==='line'?2:3;
+    var fin=el('button','primary','Fertig ('+(draw?draw.pts.length:0)+' Punkte)'); fin.disabled=!draw||draw.pts.length<need; fin.onclick=finishDraw; b.appendChild(fin);
+    var un=el('button',null,'Rückgängig'); un.disabled=!draw||!draw.pts.length; un.onclick=undoPoint; b.appendChild(un);
+  }
+  var ca=el('button',null,'Abbrechen'); ca.onclick=cancelDraw; b.appendChild(ca);
+  if(S.feats[active.id]){var de=el('button',null,'Löschen'); de.onclick=function(){var o=active; cancelDraw(); deleteFeat(o);}; b.appendChild(de);}
+  t.appendChild(b);
+}
+
+function renderDetail(o,msg){
+  cancelDraw0();
+  var f=S.feats[o.id], d=f.detail||{}, t=$('tools'); t.innerHTML=''; t.className='on';
+  if(msg) t.appendChild(el('div',null,msg));
+  t.appendChild(el('strong',null,o.name+': Steckbrief'));
+  function fld(lbl,inp){var w=el('div','fld'); w.appendChild(el('label',null,lbl)); w.appendChild(inp); t.appendChild(w); return inp;}
+  var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
+  var inF=document.createElement('input'); inF.type='text'; inF.value=d.foto||''; inF.placeholder='https://…'; fld('Link zum Foto (z. B. von Wikimedia Commons)',inF);
+  var inQ=document.createElement('input'); inQ.type='text'; inQ.value=d.quelle||''; fld('Quelle (Name der Webseite)',inQ);
+  var inT=document.createElement('textarea'); inT.rows=5; inT.value=d.text||''; fld('Beschreibung in 5 eigenen Sätzen',inT);
+  var cnt=el('div','hint2',''); t.appendChild(cnt);
+  function upd(){cnt.textContent='Sätze: '+countSentences(inT.value)+' von 5';} inT.oninput=upd; upd();
+  var out=el('div',null,''); out.style.marginTop='8px'; t.appendChild(out);
+  var b=el('div','btns');
+  var sv=el('button','primary','Speichern');
+  sv.onclick=function(){
+    var h=parseFloat(String(inH.value).replace(/[’' ]/g,'').replace(',','.'));
+    var hs=checkHoehe(o,h);
+    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), text:inT.value.trim(), hStatus:hs, saetze:countSentences(inT.value), zeit:new Date().toISOString()};
+    save(); renderList();
+    var tx={gefunden:'Höhe stimmt ungefähr.', knapp:'Höhe weicht etwas ab. Vergleiche mehrere Quellen.', falsch:'Höhe weicht stark ab. Prüfe deine Quelle.', offen:'Noch keine Höhe eingetragen.'}[hs];
+    out.textContent='Gespeichert. '+tx+(f.detail.foto?'':' Foto fehlt.')+(f.detail.quelle?'':' Quelle fehlt.')+(f.detail.saetze<5?' Beschreibung: noch '+(5-f.detail.saetze)+' Satz/Sätze.':'');
+    removeFinal(o); drawFinal(o);
+  };
+  b.appendChild(sv);
+  var rs=el('button',null,'Position neu setzen'); rs.onclick=function(){startDraw(o);}; b.appendChild(rs);
+  var cl=el('button',null,'Schliessen'); cl.onclick=function(){t.className=''; t.innerHTML='';}; b.appendChild(cl);
+  t.appendChild(b);
+}
+function cancelDraw0(){ if(draw&&draw.tmp) map.removeLayer(draw.tmp); draw=null; active=null; }
+
+/* ---------- Mein Raum ---------- */
+function drawRaum(){
+  groups.raum.clearLayers();
+  S.raum.forEach(function(e){
+    var n=el('div','pop'); n.appendChild(el('strong',null,e.kat+': '+e.titel));
+    if(e.foto){var im=new Image(); im.src=e.foto; n.appendChild(im);}
+    if(e.text) n.appendChild(el('div',null,e.text));
+    L.marker([e.coords[1],e.coords[0]],{icon:pinIcon(LAYERS.raum.color)}).bindPopup(n,{maxWidth:260}).bindTooltip(e.titel,{sticky:true}).addTo(groups.raum);
+  });
+}
+function renderRaumList(){
+  var box=$('raumList'); box.innerHTML='';
+  S.raum.forEach(function(e,i){
+    var r=el('div','it'); r.appendChild(el('span',null,e.kat+': '+e.titel+(e.foto?' (Foto)':'')));
+    var x=el('button',null,'✕'); x.title='Löschen'; x.onclick=function(){S.raum.splice(i,1); save(); drawRaum(); renderRaumList();}; r.appendChild(x);
+    box.appendChild(r);
+  });
+}
+function readPhoto(file,cb){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var m=520, k=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',0.62));
+    };
+    im.onerror=function(){cb(null);}; im.src=fr.result;
+  };
+  fr.onerror=function(){cb(null);}; fr.readAsDataURL(file);
+}
+function setTiles(mode){
+  if(tileLayer){map.removeLayer(tileLayer); tileLayer=null;}
+  tileMode=mode;
+  if(mode){
+    tileLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    tileLayer.setZIndex(1);
+  }
+  $('help').textContent=(mode==='hilfe')?'Hilfe ausschalten':'Hilfe: Karte mit Namen';
+  $('raumTiles').textContent=(mode==='strassen')?'Strassenkarte aus':'Strassenkarte';
+}
+
+function buildExport(){
+  var out={version:VERSION, code:S.code, start:S.start, erzeugt:new Date().toISOString(), hilfeKarteBenutzt:S.hilfe>0, laendernamenBenutzt:!!S.laenderBenutzt,
+    objekte:objs.map(function(o){var f=S.feats[o.id]; return {id:o.id,name:o.name,ebene:LAYERS[o.layer].name,typ:KIND_LABEL[KIND_TYPE[o.kind]],
+      status:f?f.status:'offen', versuche:f?f.versuche:0, zeit:f?f.zeit:null, geometrie:f?f.coords:null,
+      hilfen:f?f.hilfen||null:null, steckbrief:(f&&f.detail)?f.detail:null};}),
+    eigeneEbene:{name:S.own.name, punkte:S.own.pins},
+    meinRaum:S.raum};
+  return JSON.stringify(out);
+}
+
+/* ---------- Start ---------- */
+function start(code,srv,vorname){
+  S=loadState(code,srv); objs=objSet(code);
+  $('login').style.display='none'; $('app').className='on';
+  $('who').textContent=(vorname?vorname+' · ':'')+'Code: '+code;
+  initMap();
+  setTimeout(function(){map.invalidateSize();},50);
+  objs.forEach(function(o){ if(S.feats[o.id]) drawFinal(o); });
+  $('ownName').value=S.own.name||''; drawOwn(); drawRaum(); renderRaumList();
+  window.__map=map;
+  renderList();
+
+  $('ownAdd').onclick=function(){
+    if(!$('ownLabel').value.trim()){ $('ownLabel').focus(); return; }
+    cancelDraw(); raumMode=false; ownMode=!ownMode; this.textContent=ownMode?'Klicke auf die Karte':'Setzen';
+  };
+  $('ownName').onchange=function(){S.own.name=this.value.trim(); save();};
+  $('help').onclick=function(){
+    if(tileMode==='hilfe'){ setTiles(null); return; }
+    S.hilfe++; save(); setTiles('hilfe');
+  };
+  $('raumTiles').onclick=function(){
+    if(tileMode==='hilfe') return;
+    setTiles(tileMode==='strassen'?null:'strassen');
+  };
+  $('raumAdd').onclick=function(){
+    var titel=$('raumTitel').value.trim(); if(!titel){ $('raumMsg').textContent='Gib zuerst einen Titel ein.'; $('raumTitel').focus(); return; }
+    if(raumMode){ raumMode=false; raumPending=null; this.textContent='Auf Karte setzen'; return; }
+    var btn=this, kat=$('raumKat').value, text=$('raumText').value.trim(), fi=$('raumFoto').files&&$('raumFoto').files[0];
+    function go(foto){
+      cancelDraw(); ownMode=false; raumPending={kat:kat,titel:titel,text:text,foto:foto||null}; raumMode=true;
+      btn.textContent='Klicke auf die Karte (nochmals klicken = abbrechen)'; $('raumMsg').textContent='';
+    }
+    if(fi) readPhoto(fi,function(d){ if(!d){ $('raumMsg').textContent='Das Foto konnte nicht gelesen werden.'; return;} go(d); }); else go(null);
+  };
+  $('exp').onclick=function(){ $('outTxt').value=buildExport(); $('out').className='on'; };
+  $('cp').onclick=function(){
+    var ta=$('outTxt'); ta.select();
+    try{ navigator.clipboard.writeText(ta.value); }catch(e){ try{document.execCommand('copy');}catch(e2){} }
+    this.textContent='Kopiert'; var b=this; setTimeout(function(){b.textContent='Kopieren';},1500);
+  };
+  $('dl').onclick=function(){
+    try{
+      var blob=new Blob([$('outTxt').value],{type:'application/json'}), a=document.createElement('a');
+      a.href=URL.createObjectURL(blob); a.download='Weltkarte-'+S.code+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    }catch(e){}
+  };
+}
+function tryLogin(){
+  var c=$('code').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(c.length<3){ $('err').textContent='Bitte gib deinen Code ein.'; return; }
+  if(!sbOn){ start(c); return; }
+  $('err').textContent='Prüfe Code …';
+  sbRpc('motw_laden',{p_code:c}).then(function(r){
+    if(!r){ $('err').textContent='Dieser Code ist unbekannt. Prüfe die Schreibweise.'; return; }
+    $('err').textContent='';
+    start(c, (r.stand&&r.stand.code)?r.stand:null, r.vorname);
+    sbStatus('Verbunden ✓');
+  }).catch(function(){
+    $('err').textContent='Keine Verbindung zum Server. Prüfe das Internet und versuche es nochmals.';
+  });
+}
+$('go').onclick=tryLogin;
+$('code').addEventListener('keydown',function(e){if(e.key==='Enter') tryLogin();});
+
+/* Testzugang für die automatische Prüfung (ohne Oberfläche) */
+window.__test={checkHoehe:checkHoehe, countSentences:countSentences, checkObj:checkObj, objSet:objSet, DATA:DATA, hav:hav};
+})();
+</script>
+</body>
+</html>
