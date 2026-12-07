@@ -110,6 +110,63 @@ baus = [
 ]
 objs += falls + baus
 
+# Recherchefragen: ('t', Frage, [[Alternativen je Pflichtteil]], Anzeige) oder ('z', Frage, Wert, Toleranz, 'rel'|'abs', Einheit)
+def T(f, ok, a): return dict(q='t', f=f, ok=ok, a=a)
+def Z(f, v, tol, mode, u=''): return dict(q='z', f=f, v=v, tol=tol, mode=mode, u=u)
+QS = {
+    'niagara': [T('Welche zwei Länder trennt der Wasserfall?', [['kanada'], ['usa', 'vereinigte', 'amerika']], 'Kanada und USA'),
+                T('In welchen See fliesst der Niagara-Fluss?', [['ontario']], 'Ontariosee')],
+    'victoria': [T('An welchem Fluss liegen die Fälle?', [['sambesi', 'zambezi']], 'Sambesi'),
+                 T('An der Grenze welcher zwei Länder liegen sie?', [['sambia', 'zambia'], ['simbabwe', 'zimbabwe']], 'Sambia und Simbabwe')],
+    'iguazu': [T('An der Grenze welcher zwei Länder liegen sie?', [['argentin'], ['brasil']], 'Argentinien und Brasilien'),
+               T('Wie heisst die berühmteste, grösste Fallstufe?', [['teufelsschlund', 'garganta', 'devil']], 'Teufelsschlund')],
+    'rheinfall': [T('In welchem Kanton liegt der Rheinfall?', [['schaffhausen']], 'Schaffhausen'),
+                  Z('Wie breit ist der Rheinfall ungefähr?', 150, 0.25, 'rel', 'm')],
+    'angel': [T('In welchem Land liegen die Angel Falls?', [['venezuela']], 'Venezuela'),
+              T('Nach wem sind sie benannt?', [['angel']], 'Jimmie Angel (Pilot)')],
+    'yosemite': [T('In welchem US-Bundesstaat liegen sie?', [['kalifornien', 'california']], 'Kalifornien'),
+                 T('In welchem Gebirge liegt das Yosemite-Tal?', [['sierra nevada']], 'Sierra Nevada')],
+    'staubbach': [T('In welchem Kanton liegt der Staubbachfall?', [['bern']], 'Bern'),
+                  T('Bei welchem Ort fällt er ins Tal?', [['lauterbrunnen']], 'Lauterbrunnen')],
+    'gullfoss': [T('Welcher Fluss bildet den Gullfoss?', [['hvita']], 'Hvítá'),
+                 T('Zu welcher bekannten Touristenroute Islands gehört er?', [['golden', 'gold']], 'Golden Circle')],
+    'dettifoss': [T('Welcher Fluss stürzt hier hinab?', [['jokulsa']], 'Jökulsá á Fjöllum'),
+                  Z('Wie breit ist der Dettifoss ungefähr?', 100, 0.25, 'rel', 'm')],
+    'kaieteur': [T('In welchem Land liegen die Kaieteur-Fälle?', [['guyana']], 'Guyana'),
+                 T('Wie heisst der Fluss?', [['potaro']], 'Potaro')],
+    'jog': [T('In welchem Land liegen die Jog-Fälle?', [['indien', 'india']], 'Indien'),
+            T('Wie heisst der Fluss?', [['sharavathi', 'sharavati']], 'Sharavathi')],
+    'seljalandsfoss': [T('In welchem Land liegt er?', [['island', 'iceland']], 'Island'),
+                       T('Aus welchem Gletscher-Vulkan stammt sein Wasser?', [['eyjafjalla']], 'Eyjafjallajökull')],
+    'eiffelturm': [Z('In welchem Jahr wurde der Eiffelturm eröffnet?', 1889, 1, 'abs'),
+                   T('Aus welchem Material besteht er?', [['eisen', 'stahl']], 'Schmiedeeisen')],
+    'burj': [T('In welcher Stadt steht der Burj Khalifa?', [['dubai']], 'Dubai'),
+             Z('In welchem Jahr wurde er eröffnet?', 2010, 1, 'abs')],
+    'goldengate': [T('Welche Stadt liegt am südlichen Ende der Brücke?', [['francisco']], 'San Francisco'),
+                   Z('In welchem Jahr wurde sie eröffnet?', 1937, 1, 'abs')],
+    'gotthard': [T('Wie heissen die beiden Portal-Orte des Tunnels? (Nord und Süd)', [['erstfeld'], ['bodio']], 'Erstfeld und Bodio'),
+                 Z('In welchem Jahr wurde der Tunnel eröffnet?', 2016, 1, 'abs')],
+    'cheops': [T('Bei welcher Stadt steht die Cheops-Pyramide?', [['gizeh', 'giza', 'gisa']], 'Gizeh'),
+               Z('Wie viele grosse Pyramiden stehen auf dem Plateau von Gizeh?', 3, 0, 'abs')],
+    'oper': [Z('In welchem Jahr wurde das Opernhaus eröffnet?', 1973, 1, 'abs'),
+             T('Wie heisst der Architekt?', [['utzon']], 'Jørn Utzon')],
+    'taipei': [Z('In welchem Jahr wurde Taipei 101 eröffnet?', 2004, 1, 'abs'),
+               T('Wie heisst die grosse Vorrichtung gegen Wind und Erdbeben im Turm?', [['tilger', 'pendel', 'dampfer', 'daempfer', 'damper']], 'Tilgerpendel (Dämpfer)')],
+    'hoover': [T('Welchen Fluss staut der Damm?', [['colorado']], 'Colorado River'),
+               T('Wie heisst der Stausee?', [['mead']], 'Lake Mead')],
+    'millau': [T('Welchen Fluss überquert das Viadukt?', [['tarn']], 'Tarn'),
+               T('Wie heisst der britische Architekt?', [['foster']], 'Norman Foster')],
+    'kolosseum': [T('In welcher Stadt steht das Kolosseum?', [['rom', 'roma']], 'Rom'),
+                  Z('In welchem Jahr nach Christus wurde es eröffnet?', 80, 5, 'abs')],
+    'cntower': [T('In welcher Stadt steht der CN Tower?', [['toronto']], 'Toronto'),
+                Z('In welchem Jahr wurde er eröffnet?', 1976, 1, 'abs')],
+    'tajmahal': [T('Bei welcher Stadt steht das Taj Mahal?', [['agra']], 'Agra'),
+                 T('Für wen liess Shah Jahan das Grabmal bauen?', [['mumtaz']], 'Mumtaz Mahal (seine Frau)')],
+}
+for _o in objs:
+    if _o['id'] in QS:
+        _o['fragen'] = QS[_o['id']]
+
 def route(id_, name, pts, tol=300):
     return dict(id=id_, name=name, layer='geschichte', kind='route', ref=dict(lines=[pts], tol=tol))
 
@@ -119,9 +176,10 @@ def gpt(id_, name, lon, lat):
 geschichte = [
     route('kolumbus', 'Kolumbus: erste Reise (1492)', [[-6.9, 37.2], [-17.1, 28.1], [-40, 28.5], [-60, 26.5], [-74.5, 24.1]]),
     route('vascodagama', 'Vasco da Gama: Seeweg nach Indien (1497/98)', [[-9.1, 38.7], [-17, 28], [-23, 15], [-20, 0], [-12, -20], [-2, -32], [18.4, -34.4], [27, -33.5], [32, -28], [36, -22], [40.5, -15], [40.1, -3.2], [58, 3], [75.8, 11.25]], tol=400),
-    route('dreieck1', 'Dreieckshandel: Europa – Westafrika', [[-3, 53.4], [-12, 43], [-17, 22], [-14, 10], [0, 5]]),
-    route('dreieck2', 'Dreieckshandel: Westafrika – Karibik (Middle Passage)', [[0, 5], [-20, 8], [-40, 10], [-59.6, 13.1]]),
-    route('dreieck3', 'Dreieckshandel: Karibik – Europa', [[-59.6, 13.1], [-65, 25], [-45, 36], [-25, 45], [-8, 50], [-3, 53.4]]),
+    dict(id='dreieckshandel', name='Dreieckshandel: Europa – Westafrika – Karibik – Europa (ein Kreis)', layer='geschichte', kind='route', ref=dict(tol=300, legs=True, lines=[
+        [[-3, 53.4], [-12, 43], [-17, 22], [-14, 10], [0, 5]],
+        [[0, 5], [-20, 8], [-40, 10], [-59.6, 13.1]],
+        [[-59.6, 13.1], [-65, 25], [-45, 36], [-25, 45], [-8, 50], [-3, 53.4]]])),
     route('wikinger', 'Wikinger: Island – Grönland – Neufundland (um 1000)', [[-21.9, 64.1], [-43.9, 60.0], [-55.6, 51.6]]),
     route('titanicroute', 'Titanic: Jungfernfahrt 1912 bis zum Untergang', [[-1.4, 50.9], [-1.6, 49.65], [-8.3, 51.85], [-30, 49], [-49.95, 41.73]]),
     st('titanic', 'Fundstelle Titanic', 'geschichte', 'bau', -49.9469, 41.7325, 3800, 'Wassertiefe (m)'),
@@ -133,9 +191,9 @@ geschichte = [
 ]
 objs += geschichte
 
-core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen']
+core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen', 'dreieckshandel']
 pool = [o['id'] for o in objs if o['id'] not in core and o['layer'] not in ('wasserfaelle', 'bauwerke', 'geschichte')]
-pools = [dict(ids=pool, draw=4), dict(ids=[o['id'] for o in falls], draw=3), dict(ids=[o['id'] for o in baus], draw=3), dict(ids=[o['id'] for o in geschichte], draw=5)]
+pools = [dict(ids=pool, draw=4), dict(ids=[o['id'] for o in falls], draw=3), dict(ids=[o['id'] for o in baus], draw=3), dict(ids=[o['id'] for o in geschichte if o['id'] not in core], draw=5)]
 
 # Basiskarte: Laender ohne Beschriftung, Seen
 land = load('ne_110m_admin_0_countries')

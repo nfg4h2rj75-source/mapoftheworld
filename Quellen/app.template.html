@@ -206,6 +206,7 @@ function objSet(code){
 DATA.objs.forEach(function(o){
   if(o.kind==='river'||o.kind==='route'){
     o._samples=[]; o.ref.lines.forEach(function(l){o._samples=o._samples.concat(sampleLine(l,TOL.lineStep));});
+    if(o.ref.legs) o._legs=o.ref.lines.map(function(l){return sampleLine(l,TOL.lineStep);});
   }
   if(o.kind==='island'||o.kind==='area'){
     o._edge=[]; o.ref.rings.forEach(function(r){o._edge=o._edge.concat(sampleLine(r,15));});
@@ -260,8 +261,11 @@ function checkObj(o, coords){
     window.__dbg={cov:cov,prec:prec};
     /* Unvollständige Referenz (z. B. Nil): Präzision weniger streng */
     var pOk=o.ref.partial?0.45:TOL.linePrecOk, pNear=o.ref.partial?0.2:TOL.linePrecNear;
-    if(cov>=TOL.lineCovOk && prec>=pOk) return 'gefunden';
-    if(cov>=TOL.lineCovNear && prec>=pNear) return 'knapp';
+    /* Mehrteilige Aufträge (Dreieckshandel): jede Teilstrecke muss gezeichnet sein */
+    var minLeg=1;
+    if(o._legs){ o._legs.forEach(function(ls){var c=0; ls.forEach(function(q){ if(minDist(q,mine)<=lt) c++; }); minLeg=Math.min(minLeg,c/ls.length); }); window.__dbg.minLeg=minLeg; }
+    if(cov>=TOL.lineCovOk && prec>=pOk && minLeg>=TOL.lineCovOk) return 'gefunden';
+    if(cov>=TOL.lineCovNear && prec>=pNear && minLeg>=TOL.lineCovNear) return 'knapp';
     return 'falsch';
   }
   if(o.kind==='area'){
@@ -276,6 +280,17 @@ function checkObj(o, coords){
     return sc>=TOL.areaOk?'gefunden':(sc>=TOL.areaNear?'knapp':'falsch');
   }
   return 'falsch';
+}
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();}
+function checkFrage(q,inp){
+  var raw=String(inp||'').trim(); if(!raw) return 'offen';
+  if(q.q==='t'){
+    var n=norm(raw);
+    return q.ok.every(function(grp){return grp.some(function(a){return n.indexOf(a)>=0;});})?'gefunden':'falsch';
+  }
+  var v=parseFloat(raw.replace(/[’' ]/g,'').replace(',','.')); if(isNaN(v)) return 'falsch';
+  var d=q.mode==='rel'?Math.abs(v-q.v)/q.v:Math.abs(v-q.v);
+  return d<=q.tol?'gefunden':'falsch';
 }
 function checkHoehe(o,h){
   if(!(h>0)) return 'offen';
@@ -327,16 +342,22 @@ function initMap(){
   map.createPane('base'); map.getPane('base').style.zIndex=150;
   var basis={};
   var lakes=L.geoJSON(DATA.lakes,{pane:'base',interactive:false,style:{color:'#aacbe4',weight:.5,fillColor:'#cfe3f2',fillOpacity:1}});
+  /* Kachelkarten für hohe Zoomstufen: ohne Beschriftung (Namen bleiben Hilfe). Die Vektor-/Bildkarten darunter dienen als Notlösung ohne Internet. */
+  var TLOPT={pane:'base',maxZoom:19,errorTileUrl:'',keepBuffer:3};
+  var tPol=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',L.extend({subdomains:'abcd',maxNativeZoom:18,detectRetina:true},TLOPT));
+  var tTer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',L.extend({minZoom:6,maxNativeZoom:13},TLOPT));
+  var tSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',L.extend({maxNativeZoom:19},TLOPT));
   basis.politisch=L.layerGroup([
-    L.geoJSON(DATA.land,{pane:'base',interactive:false,style:{color:'#aeb7a8',weight:.7,fillColor:'#f4f0e6',fillOpacity:1}}), lakes]);
+    L.geoJSON(DATA.land,{pane:'base',interactive:false,style:{color:'#aeb7a8',weight:.7,fillColor:'#f4f0e6',fillOpacity:1}}), lakes, tPol]);
   basis.umriss=L.layerGroup([
     L.geoJSON(DATA.outline,{pane:'base',interactive:false,style:{color:'#b9b19c',weight:.7,fillColor:'#f4f0e6',fillOpacity:1}}), lakes]);
-  basis.physisch=L.imageOverlay(DATA.relief,[[-85.0511,-180],[85.0511,180]],{pane:'base',interactive:false});
+  basis.physisch=L.layerGroup([L.imageOverlay(DATA.relief,[[-85.0511,-180],[85.0511,180]],{pane:'base',interactive:false}), tTer]);
+  basis.satellit=L.layerGroup([tSat]);
   var cur=null;
   function setBasis(k){
     if(cur) map.removeLayer(basis[cur]);
     cur=k; curBasis=k; basis[k].addTo(map);
-    document.getElementById('map').style.background=(k==='physisch')?'#a9c7e0':'#cfe3f2';
+    document.getElementById('map').style.background=(k==='physisch')?'#a9c7e0':(k==='satellit'?'#1d2b36':'#cfe3f2');
     var bs=document.querySelectorAll('.bsw button[data-k]'); for(var i=0;i<bs.length;i++) bs[i].className=bs[i].getAttribute('data-k')===k?'on':'';
     if(S){S.basis=k; save();}
     var lb=document.getElementById('lbtn'); if(lb) lb.style.display=(k==='politisch')?'':'none';
@@ -354,7 +375,7 @@ function initMap(){
   map.on('zoomend',refreshLabels);
   var Ctl=L.Control.extend({options:{position:'topright'},onAdd:function(){
     var d=L.DomUtil.create('div','bsw');
-    [['politisch','Politisch'],['physisch','Physisch'],['umriss','Nur Umriss']].forEach(function(p){
+    [['politisch','Politisch'],['physisch','Physisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
       var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){setBasis(p[0]);}; d.appendChild(b);
     });
     var lb=document.createElement('button'); lb.id='lbtn'; lb.textContent='Ländernamen'; lb.style.borderLeft='1px solid #d9dee4';
@@ -363,6 +384,7 @@ function initMap(){
     d.appendChild(lb);
     L.DomEvent.disableClickPropagation(d); return d;}});
   new Ctl().addTo(map);
+  L.control.attribution({position:'bottomright',prefix:false}).addAttribution('Karten: © OpenStreetMap-Mitwirkende, © CARTO · Esri, Maxar, Earthstar Geographics · Natural Earth').addTo(map);
   setBasis((S&&basis[S.basis])?S.basis:'politisch');
   LAYER_ORDER.concat(['eigen','raum']).forEach(function(k){groups[k]=L.layerGroup().addTo(map);});
   map.on('click',onMapClick);
@@ -388,9 +410,9 @@ function popupNode(o){
   var b=el('strong',null,o.name); n.appendChild(b);
   if(d.hoehe) n.appendChild(el('div',null,o.ref.hlabel+': '+d.hoehe.toLocaleString('de-CH')));
   if(d.foto&&/^https:\/\//.test(d.foto)){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
-  if(d.text) n.appendChild(el('div',null,d.text));
+  (o.fragen||[]).forEach(function(q,i){var a=d.fragen&&d.fragen[i]; if(a&&a.status==='gefunden') n.appendChild(el('div',null,q.f.replace(/\?$/,'')+': '+a.antwort));});
   if(d.quelle) n.appendChild(el('div','hint2','Quelle: '+d.quelle));
-  if(!d.hoehe&&!d.text) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
+  if(!d.hoehe&&!d.fragenRichtig) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
   return n;
 }
 function removeFinal(o){
@@ -542,7 +564,7 @@ function renderList(){
       r.appendChild(t);
       var f=S.feats[o.id];
       var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuche: '+f.versuche:'');
-      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Foto '+(d.foto?'✓':'–')+' · Sätze '+(d.saetze||0)+'/5';}
+      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Quelle '+(d.quelle?'✓':'–');}
       r.appendChild(el('div','m',meta));
       if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
       r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
@@ -582,19 +604,30 @@ function renderDetail(o,msg){
   var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
   var inF=document.createElement('input'); inF.type='text'; inF.value=d.foto||''; inF.placeholder='https://…'; fld('Link zum Foto (z. B. von Wikimedia Commons)',inF);
   var inQ=document.createElement('input'); inQ.type='text'; inQ.value=d.quelle||''; fld('Quelle (Name der Webseite)',inQ);
-  var inT=document.createElement('textarea'); inT.rows=5; inT.value=d.text||''; fld('Beschreibung in 5 eigenen Sätzen',inT);
-  var cnt=el('div','hint2',''); t.appendChild(cnt);
-  function upd(){cnt.textContent='Sätze: '+countSentences(inT.value)+' von 5';} inT.oninput=upd; upd();
+  var fr=o.fragen||[], dF=d.fragen||{}, inQs=[];
+  fr.forEach(function(q,i){
+    var inp=document.createElement('input'); inp.type='text'; inp.value=(dF[i]&&dF[i].antwort)||''; inp.placeholder=q.q==='z'?('Zahl'+(q.u?' in '+q.u:'')):'Deine Antwort';
+    var ok=dF[i]&&dF[i].status==='gefunden';
+    fld('Frage '+(i+1)+(ok?' ✓':'')+': '+q.f,inp); inQs.push(inp);
+  });
   var out=el('div',null,''); out.style.marginTop='8px'; t.appendChild(out);
   var b=el('div','btns');
   var sv=el('button','primary','Speichern');
   sv.onclick=function(){
     var h=parseFloat(String(inH.value).replace(/[’' ]/g,'').replace(',','.'));
     var hs=checkHoehe(o,h);
-    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), text:inT.value.trim(), hStatus:hs, saetze:countSentences(inT.value), zeit:new Date().toISOString()};
+    var old=(f.detail&&f.detail.fragen)||{}, nf={}, richtig=0, msgs=[];
+    fr.forEach(function(q,i){
+      var a=inQs[i].value.trim(), pv=old[i]||{versuche:0}, st=checkFrage(q,a);
+      var changed=a!==(pv.antwort||'');
+      nf[i]={antwort:a, status:st, versuche:pv.versuche+((changed&&a)?1:0)};
+      if(st==='gefunden') richtig++; else if(a) msgs.push('Frage '+(i+1)+' stimmt noch nicht. Recherchiere genauer.'); else msgs.push('Frage '+(i+1)+' ist noch offen.');
+    });
+    var hv=(f.detail&&f.detail.hVersuche)||0, hchanged=!(f.detail&&f.detail.hoehe===(isNaN(h)?null:h));
+    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
     save(); renderList();
     var tx={gefunden:'Höhe stimmt ungefähr.', knapp:'Höhe weicht etwas ab. Vergleiche mehrere Quellen.', falsch:'Höhe weicht stark ab. Prüfe deine Quelle.', offen:'Noch keine Höhe eingetragen.'}[hs];
-    out.textContent='Gespeichert. '+tx+(f.detail.foto?'':' Foto fehlt.')+(f.detail.quelle?'':' Quelle fehlt.')+(f.detail.saetze<5?' Beschreibung: noch '+(5-f.detail.saetze)+' Satz/Sätze.':'');
+    out.textContent='Gespeichert. '+tx+' Fragen richtig: '+richtig+' von '+fr.length+'. '+msgs.join(' ')+(f.detail.quelle?'':' Quelle fehlt.');
     removeFinal(o); drawFinal(o);
   };
   b.appendChild(sv);
