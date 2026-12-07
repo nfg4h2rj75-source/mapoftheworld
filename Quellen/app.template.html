@@ -377,7 +377,7 @@ function initMap(){
   map.on('zoomend',refreshLabels);
   var Ctl=L.Control.extend({options:{position:'topright'},onAdd:function(){
     var d=L.DomUtil.create('div','bsw');
-    [['politisch','Politisch'],['physisch','Physisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
+    [['politisch','Politisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
       var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){setBasis(p[0]);}; d.appendChild(b);
     });
     var lb=document.createElement('button'); lb.id='lbtn'; lb.textContent='Ländernamen'; lb.style.borderLeft='1px solid #d9dee4';
