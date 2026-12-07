@@ -390,7 +390,7 @@ function initMap(){
   var Ctl=L.Control.extend({options:{position:'topright'},onAdd:function(){
     var d=L.DomUtil.create('div','bsw');
     [['politisch','Politisch'],['physisch','Physisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
-      var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){setBasis(p[0]);}; d.appendChild(b);
+      var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){window._userBasis=true; setBasis(p[0]);}; d.appendChild(b);
     });
     var lb=document.createElement('button'); lb.id='lbtn'; lb.textContent='Ländernamen'; lb.style.borderLeft='1px solid #d9dee4';
     lb.className=(S&&S.laender)?'on':'';
@@ -492,7 +492,8 @@ function showSolution(o){
   if(o.ref.rings) o.ref.rings.forEach(function(r){ var a=r.map(ll); L.polygon(a,st).addTo(g); pts=pts.concat(a); });
   if(f&&f.coords&&!o.ref.pt) pts=pts.concat(f.coords.map(ll));
   g.addTo(map); solLayers[o.id]=g;
-  var b=L.latLngBounds(pts); if(b.isValid()) map.fitBounds(b.pad(0.25),{maxZoom:6,animate:false});
+  var b=L.latLngBounds(pts);
+  if(b.isValid()&&!map.getBounds().pad(-0.05).contains(b)) map.fitBounds(b.pad(0.2),{maxZoom:map.getZoom(),animate:false});
   if(f&&!f.loesung){ f.loesung={zeit:new Date().toISOString(), status:f.status, versuche:f.versuche}; save(); }
 }
 function addSolButton(o){
@@ -516,7 +517,7 @@ function startDraw(o){
   if(tileMode==='strassen') setTiles(null);
   raumMode=false; ownMode=false;
   active=o; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
-  if(o.karte&&window._setBasis&&curBasis!==o.karte&&curBasis!=='umriss') window._setBasis(o.karte);
+  if(o.karte&&window._setBasis&&!window._userBasis&&curBasis!==o.karte&&curBasis!=='umriss') window._setBasis(o.karte);
   renderList(); renderTools();
 }
 function cancelDraw(){
@@ -640,7 +641,7 @@ function renderTools(msg){
   if(msg){ t.appendChild(el('div',null,msg)); if(!active) return; }
   var ty=KIND_TYPE[active.kind];
   if(active.info){ var inf=el('div','info',active.info); t.appendChild(inf); }
-  if(active.karte&&active.karte!=='politisch'&&curBasis===active.karte) t.appendChild(el('div','hint2','Tipp: Für diesen Auftrag ist die Karte «'+({satellit:'Satellit',physisch:'Physisch'}[active.karte])+'» eingestellt. Oben rechts kannst du wechseln.'));
+  if(active.karte&&active.karte!=='politisch') t.appendChild(el('div','hint2','Tipp: Für diesen Auftrag eignet sich die Karte «'+({satellit:'Satellit',physisch:'Physisch'}[active.karte])+'»'+(curBasis===active.karte?' (ist eingestellt)':'')+'. Oben rechts kannst du wechseln.'));
   var txt= ty==='point' ? 'Klicke auf die Karte, um die Stecknadel für «'+active.name+'» zu setzen.'
          : (ty==='line' ? 'Klicke Punkt für Punkt entlang von «'+active.name+'» und drücke dann «Fertig».'
          : 'Klicke rund um «'+active.name+'» die Eckpunkte und drücke dann «Fertig».');
