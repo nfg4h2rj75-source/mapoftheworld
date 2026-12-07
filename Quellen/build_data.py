@@ -195,11 +195,27 @@ geschichte = [
     gpt('lanse', "L'Anse aux Meadows (Wikinger)", -55.62, 51.64),
     gpt('jamestown', 'Jamestown (1607)', -76.78, 37.21),
 ]
+geschichte += [
+    route('magellan', 'Magellan: Weltumsegelung (1519–1522)', [[-6.3, 36.8], [-17, 28], [-35, -5], [-45, -23], [-57, -36], [-68, -50], [-70.9, -52.6], [-75, -50], [-100, -35], [-140, -10], [-170, 0], [-180, 8], [145, 13], [125, 10], [119, 0], [110, -8], [60, -30], [20, -36], [10, -10], [-10, 20], [-6.3, 36.8]], 400),
+    gpt('ruetli', 'Rütli (Wiese am Vierwaldstättersee)', 8.5944, 46.9775),
+    gpt('hiroshima', 'Hiroshima', 132.4553, 34.3853),
+    gpt('tschernobyl', 'Tschernobyl', 30.1, 51.2767),
+    gpt('verdun', 'Verdun', 5.3844, 49.16),
+]
 objs += geschichte
 
+import pool_extra
+_n0 = len(objs)
+pool_extra.mk_pool(objs, region, river, rnd)
+_new = objs[_n0:]
+_seen = set(); _dup = [o['id'] for o in objs if (o['id'] in _seen) or _seen.add(o['id'])]
+assert not _dup, _dup
 core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen', 'dreieckshandel']
-pool = [o['id'] for o in objs if o['id'] not in core and o['layer'] not in ('wasserfaelle', 'bauwerke', 'geschichte')]
-pools = [dict(ids=pool, draw=4), dict(ids=[o['id'] for o in falls], draw=3), dict(ids=[o['id'] for o in baus], draw=3), dict(ids=[o['id'] for o in geschichte if o['id'] not in core], draw=5)]
+def ids_of(layer): return [o['id'] for o in objs if o['layer'] == layer and o['id'] not in core]
+# Wie viele Objekte pro Schüler aus welcher Gruppe gezogen werden (Summe + Kernobjekte = 40). Zahl hier ändern, dann neu bauen.
+DRAW = dict(gradnetz=1, kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=5, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, geschichte=2)
+pools = [dict(ids=ids_of(k), draw=n) for k, n in DRAW.items()]
+print('Objekte pro Schüler:', len(core) + sum(DRAW.values()))
 
 # Basiskarte: Laender ohne Beschriftung, Seen
 land = load('ne_110m_admin_0_countries')
@@ -234,10 +250,10 @@ for _o in objs:
     if _o['id'] in INFO:
         _o['info'] = INFO[_o['id']]
 
-KARTE = dict(staedte='politisch', fluesse='physisch', inseln='physisch', gebirge='physisch', wuesten='physisch', wasserfaelle='satellit', bauwerke='satellit', geschichte='politisch')
+KARTE = dict(gradnetz='politisch', kontinente='politisch', meere='politisch', schweiz='politisch', vulkane='satellit', naturwunder='satellit', staedte='politisch', fluesse='physisch', inseln='physisch', gebirge='physisch', wuesten='physisch', wasserfaelle='satellit', bauwerke='satellit', geschichte='politisch')
 for _o in objs:
     _o['karte'] = KARTE.get(_o['layer'], 'politisch')
 data = dict(labels=labels, objs=objs, core=core, pools=pools, land=slim(land), lakes=slim(lakes), outline=slim(outline))
 s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 open('/home/claude/karte/data.json', 'w', encoding='utf-8').write(s)
-print(len(s) // 1024, 'KB', len(objs), 'Objekte, Pool', len(pool))
+print(len(s) // 1024, 'KB', len(objs), 'Objekte im Pool')

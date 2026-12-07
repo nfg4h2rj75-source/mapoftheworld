@@ -30,6 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 #head .sub{font-size:12px;color:var(--mute);margin-top:2px}
 #bar{height:7px;background:#e6e9ee;border-radius:4px;margin-top:8px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+#listbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 14px;font-size:12px}#listbtns button{font-size:12px;padding:3px 8px}
 #list{flex:1;overflow:auto;padding:6px 0}
 .lay{padding:6px 14px 2px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .lay input{margin:0}
@@ -91,6 +92,7 @@ button:disabled{opacity:.45;cursor:default}
       <div id="bar"><i></i></div>
       <div class="sub" id="prog"></div>
     </div>
+    <div id="listbtns"><button id="bAus">Alle Ebenen aus</button><button id="bAn">Alle Ebenen an</button><label><input type="checkbox" id="cDone"> Erledigte ausblenden</label></div>
     <div id="list"></div>
     <div id="tools"></div>
     <details id="raumBox">
@@ -129,7 +131,13 @@ DATA.relief = /*RELIEF*/;
 
 /* ---------- Konstanten ---------- */
 var LAYERS = {
+  gradnetz:{name:'Gradnetz', color:'#868e96'},
+  kontinente:{name:'Kontinente', color:'#5f3dc4'},
+  meere:{name:'Meere und Strassen', color:'#1098ad'},
   staedte:{name:'Städte', color:'#d6336c'},
+  schweiz:{name:'Schweiz', color:'#e03131'},
+  vulkane:{name:'Vulkane', color:'#d9480f'},
+  naturwunder:{name:'Naturwunder', color:'#37b24d'},
   fluesse:{name:'Flüsse', color:'#1c7ed6'},
   inseln:{name:'Inseln', color:'#f08c00'},
   wuesten:{name:'Wüsten', color:'#c9a227'},
@@ -140,7 +148,7 @@ var LAYERS = {
   eigen:{name:'Mein Thema', color:'#7048e8'},
   raum:{name:'Mein Raum', color:'#e8590c'}
 };
-var LAYER_ORDER = ['staedte','fluesse','inseln','wuesten','gebirge','wasserfaelle','bauwerke','geschichte'];
+var LAYER_ORDER = ['gradnetz','kontinente','staedte','schweiz','meere','fluesse','inseln','wuesten','gebirge','vulkane','naturwunder','wasserfaelle','bauwerke','geschichte'];
 var KIND_TYPE = {city:'point', island:'point', fall:'point', bau:'point', river:'line', route:'line', area:'poly'};
 var KIND_LABEL = {point:'Stecknadel', line:'Linie', poly:'Fläche'};
 var VERSION = 'proto-1';
@@ -241,7 +249,8 @@ function coverage(b, inside, test){
 function checkObj(o, coords){
   if(o.kind==='city'){
     var d=hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]);
-    return d<=TOL.cityOk?'gefunden':(d<=TOL.cityNear?'knapp':'falsch');
+    var cOk=o.ref.ok||TOL.cityOk, cNear=o.ref.near||TOL.cityNear;
+    return d<=cOk?'gefunden':(d<=cNear?'knapp':'falsch');
   }
   if(o.kind==='fall'||o.kind==='bau'){
     var ds=hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]);
@@ -251,7 +260,8 @@ function checkObj(o, coords){
     var p=coords[0];
     if(inRings(p[0],p[1],o.ref.rings)) return 'gefunden';
     var dd=minDist(p,o._edge);
-    return dd<=TOL.islandOk?'gefunden':(dd<=TOL.islandNear?'knapp':'falsch');
+    var iOk=o.ref.ok||TOL.islandOk, iNear=o.ref.near||TOL.islandNear;
+    return dd<=iOk?'gefunden':(dd<=iNear?'knapp':'falsch');
   }
   if(o.kind==='river'||o.kind==='route'){
     var mine=sampleLine(coords,TOL.lineStep), lt=o.ref.tol||TOL.lineOk;
@@ -391,6 +401,9 @@ function initMap(){
   L.control.attribution({position:'bottomright',prefix:false}).addAttribution('Karten: © OpenStreetMap-Mitwirkende · Esri, Maxar, Earthstar Geographics · Natural Earth').addTo(map);
   setBasis((S&&basis[S.basis])?S.basis:'politisch');
   LAYER_ORDER.concat(['eigen','raum']).forEach(function(k){groups[k]=L.layerGroup().addTo(map);});
+  var ov={}; LAYER_ORDER.forEach(function(k){ if(objs.some(function(o){return o.layer===k;})) ov[LAYERS[k].name]=groups[k]; });
+  L.control.layers(null,ov,{collapsed:true,position:'topleft'}).addTo(map);
+  map.on('overlayadd overlayremove',function(){ if(S) renderList(); });
   map.on('click',onMapClick);
 }
 function pinIcon(color){return L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'"></div>',iconSize:[20,20],iconAnchor:[6,22]});}
@@ -571,6 +584,7 @@ function drawOwn(){
 /* ---------- Oberfläche ---------- */
 function statusOf(o){var f=S.feats[o.id]; return f?f.status:'offen';}
 var STAT_TXT={offen:'offen',gefunden:'gefunden',knapp:'knapp',falsch:'nicht gefunden'};
+var hideDone=false;
 function renderList(){
   var box=$('list'); box.innerHTML='';
   var ok=0, okZ=0, nZ=objs.filter(function(o){return o.layer==='geschichte';}).length;
@@ -584,6 +598,7 @@ function renderList(){
     box.appendChild(h);
     items.forEach(function(o){
       var st=statusOf(o); if(st==='gefunden'){ if(o.layer==='geschichte') okZ++; else ok++; }
+      if(hideDone&&st==='gefunden'&&!(active&&active.id===o.id)) return;
       var r=el('div','row'+(active&&active.id===o.id?' act':''));
       var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
@@ -599,6 +614,12 @@ function renderList(){
   var nH=objs.length-nZ, pts=0; objs.forEach(function(o){ if(o.layer!=='geschichte') pts+=punkteOf(S.feats[o.id]); });
   $('bar').firstChild.style.width=(100*ok/nH)+'%';
   $('prog').textContent=ok+' von '+nH+' gefunden · Punkte '+pts+' von '+(2*nH)+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
+}
+document.addEventListener('DOMContentLoaded',function(){});
+function initListBtns(){
+  $('bAus').onclick=function(){ LAYER_ORDER.forEach(function(k){ if(map.hasLayer(groups[k])) map.removeLayer(groups[k]); }); renderList(); };
+  $('bAn').onclick=function(){ LAYER_ORDER.forEach(function(k){ if(!map.hasLayer(groups[k])) groups[k].addTo(map); }); renderList(); };
+  $('cDone').onchange=function(){ hideDone=this.checked; renderList(); };
 }
 function renderTools(msg){
   var t=$('tools'); t.innerHTML='';
@@ -735,7 +756,7 @@ function start(code,srv,vorname){
   S=loadState(code,srv); objs=objSet(code);
   $('login').style.display='none'; $('app').className='on';
   $('who').textContent=(vorname?vorname+' · ':'')+'Code: '+code;
-  initMap();
+  initMap(); initListBtns();
   setTimeout(function(){map.invalidateSize();},50);
   objs.forEach(function(o){ if(S.feats[o.id]) drawFinal(o); });
   $('ownName').value=S.own.name||''; drawOwn(); drawRaum(); renderRaumList();
