@@ -99,6 +99,7 @@ button:disabled{opacity:.45;cursor:default}
       <div class="r"><input type="text" id="raumTitel" placeholder="Titel, z. B. Bushaltestelle"></div>
       <div class="r"><textarea id="raumText" rows="2" placeholder="Was zeigt dein Foto? (1 bis 2 Sätze)"></textarea></div>
       <div class="r"><input type="file" id="raumFoto" accept="image/*"></div>
+      <div class="r"><button id="goLaupen">Zu Laupen</button><button id="goBern">Zu Bern</button></div>
       <div class="r"><button id="raumTiles">Strassenkarte</button><button id="raumAdd" class="primary">Auf Karte setzen</button></div>
       <div id="raumMsg" class="hint2"></div>
       <div id="raumList"></div>
@@ -493,6 +494,7 @@ function onMapClick(e){
     return;
   }
   if(raumMode&&raumPending){
+    if(map.getZoom()<13){ $('raumMsg').textContent='Zu weit weg. Zoome näher heran (mindestens Zoomstufe 13), damit der Ort genau wird. Aktuell: '+map.getZoom()+'.'; return; }
     S.raum.push({kat:raumPending.kat,titel:raumPending.titel,text:raumPending.text,foto:raumPending.foto,coords:[+e.latlng.lng.toFixed(5),+e.latlng.lat.toFixed(5)],zeit:new Date().toISOString()});
     raumPending=null; raumMode=false; $('raumAdd').textContent='Auf Karte setzen';
     $('raumTitel').value=''; $('raumText').value=''; $('raumFoto').value='';
@@ -714,6 +716,8 @@ function start(code,srv,vorname){
     if(tileMode==='hilfe'){ setTiles(null); return; }
     S.hilfe++; save(); setTiles('hilfe');
   };
+  $('goLaupen').onclick=function(){ map.setView([46.9035,7.2418],14,{animate:false}); };
+  $('goBern').onclick=function(){ map.setView([46.9480,7.4474],13,{animate:false}); };
   $('raumTiles').onclick=function(){
     if(tileMode==='hilfe') return;
     setTiles(tileMode==='strassen'?null:'strassen');
@@ -724,7 +728,8 @@ function start(code,srv,vorname){
     var btn=this, kat=$('raumKat').value, text=$('raumText').value.trim(), fi=$('raumFoto').files&&$('raumFoto').files[0];
     function go(foto){
       cancelDraw(); ownMode=false; raumPending={kat:kat,titel:titel,text:text,foto:foto||null}; raumMode=true;
-      btn.textContent='Klicke auf die Karte (nochmals klicken = abbrechen)'; $('raumMsg').textContent='';
+      if(tileMode!=='hilfe') setTiles('strassen');
+      btn.textContent='Klicke auf die Karte (nochmals klicken = abbrechen)'; $('raumMsg').textContent='Zoome nahe heran, bis du Strassen und Häuser erkennst (Zoomstufe 13 oder mehr). Dann klicke auf den genauen Ort.';
     }
     if(fi) readPhoto(fi,function(d){ if(!d){ $('raumMsg').textContent='Das Foto konnte nicht gelesen werden.'; return;} go(d); }); else go(null);
   };
