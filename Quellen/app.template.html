@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meine Weltkarte – Prototyp</title>
 <style>/*LEAFLET_CSS*/.solb{margin-top:4px;font-size:12px;padding:2px 8px;border:1px solid #1b8a3a;color:#1b8a3a;background:#fff;border-radius:6px;cursor:pointer}
+.info{background:#fff8e6;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.45}
 </style>
 <style>
 :root{--ink:#1f2933;--mute:#6b7785;--line:#d9dee4;--bg:#f6f7f9;--ok:#1b8a4b;--warn:#c77700;--bad:#c0392b;--accent:#2457c5}
@@ -133,7 +134,7 @@ var LAYERS = {
   gebirge:{name:'Gebirge und Berge', color:'#8a5a2b'},
   wasserfaelle:{name:'Wasserfälle', color:'#0ca678'},
   bauwerke:{name:'Bauwerke', color:'#495057'},
-  geschichte:{name:'Geschichte', color:'#c92a2a'},
+  geschichte:{name:'Zusatz: Geschichte', color:'#c92a2a'},
   eigen:{name:'Mein Thema', color:'#7048e8'},
   raum:{name:'Mein Raum', color:'#e8590c'}
 };
@@ -281,7 +282,7 @@ function checkObj(o, coords){
   }
   return 'falsch';
 }
-function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();}
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00df/g,'ss').replace(/\s+/g,' ').trim();}
 function checkFrage(q,inp){
   var raw=String(inp||'').trim(); if(!raw) return 'offen';
   if(q.q==='t'){
@@ -548,7 +549,7 @@ function statusOf(o){var f=S.feats[o.id]; return f?f.status:'offen';}
 var STAT_TXT={offen:'offen',gefunden:'gefunden',knapp:'knapp',falsch:'nicht gefunden'};
 function renderList(){
   var box=$('list'); box.innerHTML='';
-  var ok=0;
+  var ok=0, okZ=0, nZ=objs.filter(function(o){return o.layer==='geschichte';}).length;
   LAYER_ORDER.forEach(function(k){
     var items=objs.filter(function(o){return o.layer===k;}); if(!items.length) return;
     var h=el('div','lay'); var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=map.hasLayer(groups[k]);
@@ -558,7 +559,7 @@ function renderList(){
     h.appendChild(cb); h.appendChild(sw); h.appendChild(el('span',null,LAYERS[k].name+' ('+items.length+')'));
     box.appendChild(h);
     items.forEach(function(o){
-      var st=statusOf(o); if(st==='gefunden') ok++;
+      var st=statusOf(o); if(st==='gefunden'){ if(o.layer==='geschichte') okZ++; else ok++; }
       var r=el('div','row'+(active&&active.id===o.id?' act':''));
       var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
@@ -571,8 +572,9 @@ function renderList(){
       box.appendChild(r);
     });
   });
-  $('bar').firstChild.style.width=(100*ok/objs.length)+'%';
-  $('prog').textContent=ok+' von '+objs.length+' gefunden';
+  var nH=objs.length-nZ;
+  $('bar').firstChild.style.width=(100*ok/nH)+'%';
+  $('prog').textContent=ok+' von '+nH+' gefunden'+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
 }
 function renderTools(msg){
   var t=$('tools'); t.innerHTML='';
@@ -580,6 +582,7 @@ function renderTools(msg){
   t.className='on';
   if(msg){ t.appendChild(el('div',null,msg)); if(!active) return; }
   var ty=KIND_TYPE[active.kind];
+  if(active.info){ var inf=el('div','info',active.info); t.appendChild(inf); }
   var txt= ty==='point' ? 'Klicke auf die Karte, um die Stecknadel für «'+active.name+'» zu setzen.'
          : (ty==='line' ? 'Klicke Punkt für Punkt entlang von «'+active.name+'» und drücke dann «Fertig».'
          : 'Klicke rund um «'+active.name+'» die Eckpunkte und drücke dann «Fertig».');
@@ -599,6 +602,7 @@ function renderDetail(o,msg){
   cancelDraw0();
   var f=S.feats[o.id], d=f.detail||{}, t=$('tools'); t.innerHTML=''; t.className='on';
   if(msg) t.appendChild(el('div',null,msg));
+  if(o.info) t.appendChild(el('div','info',o.info));
   t.appendChild(el('strong',null,o.name+': Steckbrief'));
   function fld(lbl,inp){var w=el('div','fld'); w.appendChild(el('label',null,lbl)); w.appendChild(inp); t.appendChild(w); return inp;}
   var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
@@ -682,7 +686,7 @@ function setTiles(mode){
 function buildExport(){
   var out={version:VERSION, code:S.code, start:S.start, erzeugt:new Date().toISOString(), hilfeKarteBenutzt:S.hilfe>0, laendernamenBenutzt:!!S.laenderBenutzt,
     objekte:objs.map(function(o){var f=S.feats[o.id]; return {id:o.id,name:o.name,ebene:LAYERS[o.layer].name,typ:KIND_LABEL[KIND_TYPE[o.kind]],
-      status:f?f.status:'offen', versuche:f?f.versuche:0, loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
+      status:f?f.status:'offen', versuche:f?f.versuche:0, zusatz:o.layer==='geschichte', loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
       hilfen:f?f.hilfen||null:null, steckbrief:(f&&f.detail)?f.detail:null};}),
     eigeneEbene:{name:S.own.name, punkte:S.own.pins},
     meinRaum:S.raum};
