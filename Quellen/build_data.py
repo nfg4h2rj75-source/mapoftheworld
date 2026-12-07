@@ -182,10 +182,10 @@ def gpt(id_, name, lon, lat):
 geschichte = [
     route('kolumbus', 'Kolumbus: erste Reise (1492)', [[-6.9, 37.2], [-17.1, 28.1], [-40, 28.5], [-60, 26.5], [-74.5, 24.1]]),
     route('vascodagama', 'Vasco da Gama: Seeweg nach Indien (1497/98)', [[-9.1, 38.7], [-17, 28], [-23, 15], [-20, 0], [-12, -20], [-2, -32], [18.4, -34.4], [27, -33.5], [32, -28], [36, -22], [40.5, -15], [40.1, -3.2], [58, 3], [75.8, 11.25]], tol=400),
-    dict(id='dreieckshandel', name='Dreieckshandel: Europa – Westafrika – Karibik – Europa (ein Kreis)', layer='geschichte', kind='route', ref=dict(tol=300, legs=True, lines=[
-        [[-3, 53.4], [-12, 43], [-17, 22], [-14, 10], [0, 5]],
-        [[0, 5], [-20, 8], [-40, 10], [-59.6, 13.1]],
-        [[-59.6, 13.1], [-65, 25], [-45, 36], [-25, 45], [-8, 50], [-3, 53.4]]])),
+    dict(id='dreieckshandel', name='Dreieckshandel: Europa – Westafrika – Karibik – Europa (ein Dreieck)', layer='geschichte', kind='route', ref=dict(tol=650, legs=True, lines=[
+        [[-3, 48], [-14, 10]],
+        [[-14, 10], [-65, 17]],
+        [[-65, 17], [-3, 48]]])),
     route('wikinger', 'Wikinger: Island – Grönland – Neufundland (um 1000)', [[-21.9, 64.1], [-43.9, 60.0], [-55.6, 51.6]]),
     route('titanicroute', 'Titanic: Jungfernfahrt 1912 bis zum Untergang', [[-1.4, 50.9], [-1.6, 49.65], [-8.3, 51.85], [-30, 49], [-49.95, 41.73]]),
     st('titanic', 'Fundstelle Titanic', 'geschichte', 'bau', -49.9469, 41.7325, 3800, 'Wassertiefe (m)'),
@@ -234,7 +234,7 @@ def slim(fc):
 
 labels = [[f['properties']['NAME_DE'], round(f['properties']['LABEL_X'], 2), round(f['properties']['LABEL_Y'], 2), f['properties']['MIN_LABEL']] for f in land['features'] if f['properties'].get('NAME_DE')]
 INFO = {
-    'dreieckshandel': 'Du zeichnest den ganzen Kreis in einem Zug: von Europa nach Westafrika, weiter über den Atlantik in die Karibik und zurück nach Europa. Schiffe brachten Waffen, Stoffe und Alkohol nach Westafrika und tauschten sie dort gegen versklavte Menschen. Diese wurden unter schrecklichen Bedingungen nach Amerika verschleppt, man nennt diese Überfahrt «Middle Passage». In Amerika mussten sie auf Plantagen arbeiten, und die Schiffe kehrten mit Zucker, Baumwolle, Tabak und Kaffee zurück. Insgesamt wurden über zehn Millionen Menschen verschleppt. Der Handel machte europäische Hafenstädte reich, und auch Schweizer Firmen und Familien verdienten daran. Er prägt Amerika, Afrika und Europa bis heute.',
+    'dreieckshandel': 'Du zeichnest das ganze Dreieck in einem Zug: von Europa nach Westafrika, weiter über den Atlantik in die Karibik und zurück nach Europa. Schiffe brachten Waffen, Stoffe und Alkohol nach Westafrika und tauschten sie dort gegen versklavte Menschen. Diese wurden unter schrecklichen Bedingungen nach Amerika verschleppt, man nennt diese Überfahrt «Middle Passage». In Amerika mussten sie auf Plantagen arbeiten, und die Schiffe kehrten mit Zucker, Baumwolle, Tabak und Kaffee zurück. Insgesamt wurden über zehn Millionen Menschen verschleppt. Der Handel machte europäische Hafenstädte reich, und auch Schweizer Firmen und Familien verdienten daran. Er prägt Amerika, Afrika und Europa bis heute.',
     'kolumbus': 'Du zeichnest die erste Reise von Christoph Kolumbus von Spanien aus quer über den Atlantik. Er wollte im Auftrag des spanischen Königspaares einen westlichen Seeweg nach Asien finden. Die Reise führte über die Kanarischen Inseln und dauerte rund zehn Wochen. Am 12. Oktober 1492 erreichte er eine Insel der Bahamas, hielt sie aber für einen Teil Indiens. Damit begann der dauerhafte Kontakt zwischen Europa und Amerika. Für die Menschen dort bedeutete er Eroberung, Krankheiten und den Verlust ihres Landes.',
     'vascodagama': 'Du zeichnest die Reise von Vasco da Gama von Portugal um ganz Afrika herum bis nach Indien. Er fuhr 1497 in Lissabon los, umsegelte das Kap der Guten Hoffnung und erreichte nach fast einem Jahr die Küste Indiens. Es war der erste Seeweg von Europa nach Asien. Vorher mussten Gewürze wie Pfeffer über Händler im Nahen Osten und Venedig gekauft werden, und das machte sie teuer. Portugal konnte nun selber handeln und baute Stützpunkte entlang der Küsten auf. Das war der Anfang der europäischen Kolonialreiche in Asien.',
     'wikinger': 'Du zeichnest die Reise der Wikinger von Island über Grönland nach Neufundland. Um das Jahr 985 gründete Erik der Rote eine Siedlung auf Grönland, und sein Sohn Leif Eriksson fuhr weiter nach Westen. Er kam um das Jahr 1000 an eine Küste, die er «Vinland» nannte. Die Wikinger waren damit rund 500 Jahre vor Kolumbus in Nordamerika. Ihre Siedlung hielt aber nicht lange, deshalb blieb die Reise ohne grosse Folgen. Erst 1960 wurden Spuren davon in Kanada gefunden.',

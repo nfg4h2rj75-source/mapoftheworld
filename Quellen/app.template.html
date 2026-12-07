@@ -452,8 +452,21 @@ function ptsDetail(st,v){ if(st==='gefunden') return v<=1?1:0.5; if(st==='knapp'
 /* ---------- Lösung anzeigen ---------- */
 var solLayers={}, SOL_COL='#1b8a3a';
 function hideSolution(o){ if(solLayers[o.id]){ map.removeLayer(solLayers[o.id]); delete solLayers[o.id]; } }
-function solutionInfo(o,coords){
+function dirTxt(lon1,lat1,lon2,lat2){
+  var y=Math.sin(rad(lon2-lon1))*Math.cos(rad(lat2)), x=Math.cos(rad(lat1))*Math.sin(rad(lat2))-Math.sin(rad(lat1))*Math.cos(rad(lat2))*Math.cos(rad(lon2-lon1));
+  var b=(Math.atan2(y,x)*180/Math.PI+360)%360;
+  return ['nördlich','nordöstlich','östlich','südöstlich','südlich','südwestlich','westlich','nordwestlich'][Math.round(b/45)%8];
+}
+function hintInfo(o,coords){
+  var q=coords[0], tgt=o.ref.pt;
+  if(o.kind==='island'){ if(inRings(q[0],q[1],o.ref.rings)) return ''; var best=null,m=Infinity; o._edge.forEach(function(e){var dd=hav(q[0],q[1],e[0],e[1]); if(dd<m){m=dd;best=e;}}); tgt=best; }
+  var km=hav(q[0],q[1],tgt[0],tgt[1]);
+  var r=km>=100?Math.round(km/50)*50:Math.max(10,Math.round(km/10)*10);
+  return 'Die richtige Stelle liegt ungefähr '+r.toLocaleString('de-CH')+' km '+dirTxt(q[0],q[1],tgt[0],tgt[1])+' von deiner Stecknadel.';
+}
+function solutionInfo(o,coords,fin){
   var d=window.__dbg||{};
+  if(!fin&&(o.kind==='city'||o.kind==='fall'||o.kind==='bau'||o.kind==='island')) return hintInfo(o,coords);
   if(o.kind==='city'||o.kind==='fall'||o.kind==='bau'){
     var km=Math.round(hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]));
     return 'Deine Stecknadel liegt '+km.toLocaleString('de-CH')+' km neben der richtigen Stelle.';
@@ -550,16 +563,15 @@ function finishDraw(){
     hilfen:{karteMitNamen:tileMode==='hilfe', laendernamen:!!(S.laender&&curBasis==='politisch')}};
   map.removeLayer(draw.tmp); draw=null; var done=active; active=null;
   drawFinal(done); save(); renderList();
-  var info=solutionInfo(done,S.feats[done.id].coords), msg=MSG[res]+(info?' '+info:'');
-  if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
   var ff=S.feats[done.id]; ff.punkte=punkteOf(ff);
   var fin=(res==='gefunden')||ff.versuche>=MAXV;
-  showSolution(done);
-  msg+=' Grün gestrichelt siehst du die richtige Lösung.';
-  msg+= fin ? ' Punkte: '+ff.punkte+' von 2.' : ' Du hast noch einen Versuch. Schau genau, wo deine Zeichnung abweicht, und zeichne nochmals. Der zweite Versuch gibt weniger Punkte.';
+  var info=solutionInfo(done,S.feats[done.id].coords,fin), msg=MSG[res]+(info?' '+info:'');
+  if(fin){ showSolution(done); msg+=' Grün gestrichelt siehst du die richtige Lösung. Punkte: '+ff.punkte+' von 2.'; }
+  else msg+=' Du hast noch einen Versuch (gibt weniger Punkte). Die Lösung siehst du erst nach dem letzten Versuch.';
   save();
   if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
-  addSolButton(done);
+  if(fin) addSolButton(done);
+  else if(done.kind!=='fall'&&done.kind!=='bau'){ var rb=el('div','btns'); var b1=el('button','primary','Position neu setzen'); b1.onclick=function(){startDraw(done);}; rb.appendChild(b1); $('tools').appendChild(rb); }
 }
 function undoPoint(){
   if(!draw) return; draw.pts.pop(); draw.tmp.clearLayers();
@@ -647,6 +659,7 @@ function renderDetail(o,msg){
   cancelDraw0();
   var f=S.feats[o.id], d=f.detail||{}, t=$('tools'); t.innerHTML=''; t.className='on';
   if(msg) t.appendChild(el('div',null,msg));
+  if(f.status!=='gefunden'&&f.versuche<MAXV){ var rb0=el('button','primary','Position neu setzen'); rb0.style.margin='6px 0'; rb0.onclick=function(){startDraw(o);}; t.appendChild(rb0); }
   if(o.info) t.appendChild(el('div','info',o.info));
   t.appendChild(el('strong',null,o.name+': Steckbrief'));
   function fld(lbl,inp){var w=el('div','fld'); w.appendChild(el('label',null,lbl)); w.appendChild(inp); t.appendChild(w); return inp;}
@@ -693,7 +706,6 @@ function renderDetail(o,msg){
     renderDetail(o,rtxt);
   };
   b.appendChild(sv);
-  var rs=el('button',null,'Position neu setzen'); rs.onclick=function(){startDraw(o);}; b.appendChild(rs);
   var cl=el('button',null,'Schliessen'); cl.onclick=function(){t.className=''; t.innerHTML='';}; b.appendChild(cl);
   t.appendChild(b);
 }
