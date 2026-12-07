@@ -95,6 +95,7 @@ falls = [
     st('seljalandsfoss', 'Seljalandsfoss', 'wasserfaelle', 'fall', -19.9886, 63.6156, 60, 'Höhe (m)'),
 ]
 baus = [
+    st('towerbridge', 'Tower Bridge', 'bauwerke', 'bau', -0.0754, 51.5055, 65, 'Höhe der Türme (m)'),
     st('eiffelturm', 'Eiffelturm', 'bauwerke', 'bau', 2.2945, 48.8584, 330, 'Höhe (m)'),
     st('burj', 'Burj Khalifa', 'bauwerke', 'bau', 55.2744, 25.1972, 828, 'Höhe (m)'),
     st('goldengate', 'Golden Gate Bridge', 'bauwerke', 'bau', -122.4786, 37.8199, 2737, 'Gesamtlänge (m)'),
@@ -120,7 +121,7 @@ QS = {
                  T('An der Grenze welcher zwei Länder liegen sie?', [['sambia', 'zambia'], ['simbabwe', 'zimbabwe']], 'Sambia und Simbabwe')],
     'iguazu': [T('An der Grenze welcher zwei Länder liegen sie?', [['argentin'], ['brasil']], 'Argentinien und Brasilien'),
                T('Wie heisst die berühmteste, grösste Fallstufe?', [['teufelsschlund', 'garganta', 'devil']], 'Teufelsschlund')],
-    'rheinfall': [T('In welchem Kanton liegt der Rheinfall?', [['schaffhausen']], 'Schaffhausen'),
+    'rheinfall': [T('In welchem Kanton liegt der Rheinfall? (Er liegt in zwei Kantonen, einer genügt.)', [['schaffhausen', 'zuerich', 'zurich']], 'Schaffhausen oder Zürich'),
                   Z('Wie breit ist der Rheinfall ungefähr?', 150, 0.25, 'rel', 'm')],
     'angel': [T('In welchem Land liegen die Angel Falls?', [['venezuela']], 'Venezuela'),
               T('Nach wem sind sie benannt?', [['angel']], 'Jimmie Angel (Pilot)')],
@@ -138,6 +139,9 @@ QS = {
             T('Wie heisst der Fluss?', [['sharavathi', 'sharavati']], 'Sharavathi')],
     'seljalandsfoss': [T('In welchem Land liegt er?', [['island', 'iceland']], 'Island'),
                        T('Aus welchem Gletscher-Vulkan stammt sein Wasser?', [['eyjafjalla']], 'Eyjafjallajökull')],
+    'towerbridge': [T('Welchen Fluss überquert die Tower Bridge?', [['themse', 'thames']], 'Themse'),
+                    Z('In welchem Jahr wurde sie eröffnet?', 1894, 1, 'abs'),
+                    T('Wie heisst der Architekt, der sie entworfen hat?', [['jones']], 'Horace Jones')],
     'eiffelturm': [Z('In welchem Jahr wurde der Eiffelturm eröffnet?', 1889, 1, 'abs'),
                    T('Aus welchem Material besteht er?', [['eisen', 'stahl']], 'Schmiedeeisen')],
     'burj': [T('In welcher Stadt steht der Burj Khalifa?', [['dubai']], 'Dubai'),
@@ -230,6 +234,9 @@ for _o in objs:
     if _o['id'] in INFO:
         _o['info'] = INFO[_o['id']]
 
+KARTE = dict(staedte='politisch', fluesse='physisch', inseln='physisch', gebirge='physisch', wuesten='physisch', wasserfaelle='satellit', bauwerke='satellit', geschichte='politisch')
+for _o in objs:
+    _o['karte'] = KARTE.get(_o['layer'], 'politisch')
 data = dict(labels=labels, objs=objs, core=core, pools=pools, land=slim(land), lakes=slim(lakes), outline=slim(outline))
 s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 open('/home/claude/karte/data.json', 'w', encoding='utf-8').write(s)

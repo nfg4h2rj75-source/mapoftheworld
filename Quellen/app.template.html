@@ -54,6 +54,7 @@ button:disabled{opacity:.45;cursor:default}
 #raumList .it{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line);margin-top:6px;font-size:13px}
 .fld{margin-top:8px}.fld label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}.fld input,.fld textarea{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .ok{color:var(--ok)}.no{color:var(--bad)}.mid{color:var(--warn)}
+.fototip{padding:4px;text-align:center}.ftip img{width:150px;max-height:120px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 3px}
 .pop img{max-width:230px;border-radius:6px;display:block;margin:6px 0}
 #foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #foot .hint{font-size:12px;color:var(--mute);flex-basis:100%}
@@ -365,6 +366,7 @@ function initMap(){
     var lb=document.getElementById('lbtn'); if(lb) lb.style.display=(k==='politisch')?'':'none';
     refreshLabels();
   }
+  window._setBasis=setBasis;
   var labelGroup=L.layerGroup();
   DATA.labels.forEach(function(l){
     var m=L.marker([l[2],l[1]],{interactive:false,keyboard:false,icon:L.divIcon({className:'cname',html:l[0],iconSize:[0,0]})}); m._minz=Math.max(2,Math.round(l[3])); labelGroup.addLayer(m);
@@ -377,7 +379,7 @@ function initMap(){
   map.on('zoomend',refreshLabels);
   var Ctl=L.Control.extend({options:{position:'topright'},onAdd:function(){
     var d=L.DomUtil.create('div','bsw');
-    [['politisch','Politisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
+    [['politisch','Politisch'],['physisch','Physisch'],['satellit','Satellit'],['umriss','Nur Umriss']].forEach(function(p){
       var b=document.createElement('button'); b.textContent=p[1]; b.setAttribute('data-k',p[0]); b.onclick=function(){setBasis(p[0]);}; d.appendChild(b);
     });
     var lb=document.createElement('button'); lb.id='lbtn'; lb.textContent='Ländernamen'; lb.style.borderLeft='1px solid #d9dee4';
@@ -402,7 +404,9 @@ function drawFinal(o){
   if(t==='point') lyr=L.marker(ll[0],{icon:pinIcon(LAYERS[o.layer].color),title:o.name});
   else if(t==='line') lyr=L.polyline(ll,style(o.layer));
   else lyr=L.polygon(ll,style(o.layer));
-  lyr.bindTooltip(o.name,{sticky:true});
+  var fd=(f.detail&&f.detail.foto)||'';
+  if(/^data:image\/jpeg;base64,/.test(fd)){var tn=el('div','ftip'); var ti=new Image(); ti.src=fd; ti.alt=o.name; tn.appendChild(ti); tn.appendChild(el('div',null,o.name)); lyr.bindTooltip(tn,{sticky:true,direction:'top',className:'fototip'});}
+  else lyr.bindTooltip(o.name,{sticky:true});
   if(o.kind==='fall'||o.kind==='bau') lyr.bindPopup(function(){return popupNode(o);},{maxWidth:260});
   lyr.addTo(g);
   Object.defineProperty(f,'_lyr',{value:lyr,enumerable:false,writable:true,configurable:true});
@@ -411,7 +415,7 @@ function popupNode(o){
   var f=S.feats[o.id]||{}, d=f.detail||{}, n=el('div','pop');
   var b=el('strong',null,o.name); n.appendChild(b);
   if(d.hoehe) n.appendChild(el('div',null,o.ref.hlabel+': '+d.hoehe.toLocaleString('de-CH')));
-  if(d.foto&&/^https:\/\//.test(d.foto)){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
+  if(d.foto&&(/^https:\/\//.test(d.foto)||/^data:image\/jpeg;base64,/.test(d.foto))){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
   (o.fragen||[]).forEach(function(q,i){var a=d.fragen&&d.fragen[i]; if(a&&a.status==='gefunden') n.appendChild(el('div',null,q.f.replace(/\?$/,'')+': '+a.antwort));});
   if(d.quelle) n.appendChild(el('div','hint2','Quelle: '+d.quelle));
   if(!d.hoehe&&!d.fragenRichtig) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
@@ -486,6 +490,7 @@ function startDraw(o){
   if(tileMode==='strassen') setTiles(null);
   raumMode=false; ownMode=false;
   active=o; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
+  if(o.karte&&window._setBasis&&curBasis!==o.karte&&curBasis!=='umriss') window._setBasis(o.karte);
   renderList(); renderTools();
 }
 function cancelDraw(){
@@ -584,7 +589,7 @@ function renderList(){
       r.appendChild(t);
       var f=S.feats[o.id];
       var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+punkteOf(f):'');
-      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Quelle '+(d.quelle?'✓':'–');}
+      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Foto '+(d.foto?'✓':'–')+' · Quelle '+(d.quelle?'✓':'–');}
       r.appendChild(el('div','m',meta));
       if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
       r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
@@ -602,6 +607,7 @@ function renderTools(msg){
   if(msg){ t.appendChild(el('div',null,msg)); if(!active) return; }
   var ty=KIND_TYPE[active.kind];
   if(active.info){ var inf=el('div','info',active.info); t.appendChild(inf); }
+  if(active.karte&&active.karte!=='politisch'&&curBasis===active.karte) t.appendChild(el('div','hint2','Tipp: Für diesen Auftrag ist die Karte «'+({satellit:'Satellit',physisch:'Physisch'}[active.karte])+'» eingestellt. Oben rechts kannst du wechseln.'));
   var txt= ty==='point' ? 'Klicke auf die Karte, um die Stecknadel für «'+active.name+'» zu setzen.'
          : (ty==='line' ? 'Klicke Punkt für Punkt entlang von «'+active.name+'» und drücke dann «Fertig».'
          : 'Klicke rund um «'+active.name+'» die Eckpunkte und drücke dann «Fertig».');
@@ -625,7 +631,11 @@ function renderDetail(o,msg){
   function fld(lbl,inp){var w=el('div','fld'); w.appendChild(el('label',null,lbl)); w.appendChild(inp); t.appendChild(w); return inp;}
   var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
   if(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV){ inH.disabled=true; if(d.hStatus!=='gefunden') t.appendChild(el('div','hint2','Richtig wäre ungefähr: '+o.ref.h.toLocaleString('de-CH'))); }
-  var inF=document.createElement('input'); inF.type='text'; inF.value=d.foto||''; inF.placeholder='https://…'; fld('Link zum Foto (z. B. von Wikimedia Commons)',inF);
+  t.appendChild(el('div','hint2','Referenz für alle Angaben: deutschsprachige Wikipedia (de.wikipedia.org). Die Fragen kannst du dort beantworten.'));
+  var newFoto, inF=document.createElement('input'); inF.type='file'; inF.accept='image/*';
+  var fw=fld('Foto hochladen (dein eigenes oder ein freies Bild, z. B. von Wikimedia Commons)',inF);
+  var prev=el('div',null,''); if(d.foto&&/^data:image/.test(d.foto)){var pi=new Image(); pi.src=d.foto; pi.style.cssText='max-width:120px;border-radius:6px;margin:4px 0;display:block'; prev.appendChild(pi);} t.appendChild(prev);
+  inF.onchange=function(){ if(!inF.files[0]) return; readPhoto(inF.files[0],function(u){ if(!u){alert('Das Bild konnte nicht gelesen werden.'); return;} newFoto=u; prev.innerHTML=''; var pi=new Image(); pi.src=u; pi.style.cssText='max-width:120px;border-radius:6px;margin:4px 0;display:block'; prev.appendChild(pi); prev.appendChild(el('div','hint2','Foto bereit, drücke «Speichern».')); }); };
   var inQ=document.createElement('input'); inQ.type='text'; inQ.value=d.quelle||''; fld('Quelle (Name der Webseite)',inQ);
   var fr=o.fragen||[], dF=d.fragen||{}, inQs=[];
   fr.forEach(function(q,i){
@@ -653,7 +663,7 @@ function renderDetail(o,msg){
       if(st==='gefunden') richtig++; else if(a) msgs.push('Frage '+(i+1)+(nf[i].versuche>=MAXV?' stimmt nicht, die richtige Antwort steht jetzt dort.':' stimmt noch nicht. Du hast noch 1 Versuch.')); else msgs.push('Frage '+(i+1)+' ist noch offen.');
     });
     var hv=(f.detail&&f.detail.hVersuche)||0, hchanged=!(f.detail&&f.detail.hoehe===(isNaN(h)?null:h));
-    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hLock?hv:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
+    f.detail={hoehe:isNaN(h)?null:h, foto:(newFoto!==undefined?newFoto:(d.foto||'')), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hLock?hv:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
     var pk=ptsDetail(hs,f.detail.hVersuche); fr.forEach(function(q,i){ pk+=ptsDetail(nf[i].status,nf[i].versuche); }); f.detail.punkte=pk; f.detail.punkteMax=1+fr.length;
     save(); renderList();
     var tx={gefunden:'Höhe stimmt ungefähr.', knapp:'Höhe weicht etwas ab. Vergleiche mehrere Quellen.', falsch:'Höhe weicht stark ab. Prüfe deine Quelle.', offen:'Noch keine Höhe eingetragen.'}[hs];
