@@ -32,7 +32,6 @@ def mk_pool(objs, region, river, rnd):
     for i, n, rn in [('asien', 'Asien', 'ASIA'), ('afrika', 'Afrika', 'AFRICA'), ('nordamerika', 'Nordamerika', 'NORTH AMERICA'), ('suedamerika', 'Südamerika', 'SOUTH AMERICA'), ('antarktis', 'Antarktis', 'ANTARCTICA'), ('europa', 'Europa', 'EUROPE'), ('australien', 'Australien (Kontinent)', 'AUSTRALIA')]:
         rg(i, n, 'kontinente', 'area', R(rn))
     # --- Trockenräume und Waldgebiete
-    rg('arabwueste', 'Arabische Wüste (Rub al-Chali, Arabische Halbinsel)', 'wuesten', 'area', R('RUB’ AL KHALI'))
     rg('kasachen', 'Kasachensteppe', 'wuesten', 'area', R('KAZAKH STEPPE'))
     rg('namib', 'Namibwüste', 'wuesten', 'area', R('NAMIB DESERT'))
     rg('sahel', 'Sahel', 'wuesten', 'area', R('SAHEL'))
