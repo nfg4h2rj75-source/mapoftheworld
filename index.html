@@ -1128,8 +1128,10 @@ function ptsDetail(st,v){ if(st==='gefunden') return v<=1?1:0.5; if(st==='knapp'
 var solLayers={}, SOL_COL='#1b8a3a';
 function hideSolution(o){ if(solLayers[o.id]){ map.removeLayer(solLayers[o.id]); delete solLayers[o.id]; } }
 function dirTxt(lon1,lat1,lon2,lat2){
-  var y=Math.sin(rad(lon2-lon1))*Math.cos(rad(lat2)), x=Math.cos(rad(lat1))*Math.sin(rad(lat2))-Math.sin(rad(lat1))*Math.cos(rad(lat2))*Math.cos(rad(lon2-lon1));
-  var b=(Math.atan2(y,x)*180/Math.PI+360)%360;
+  /* Richtung so, wie man sie auf der flachen Karte sieht (Mercator, ohne Umbruch über den Kartenrand) */
+  function my(la){var r=rad(Math.max(-85,Math.min(85,la))); return Math.log(Math.tan(Math.PI/4+r/2))*180/Math.PI;}
+  var dx=lon2-lon1, dy=my(lat2)-my(lat1);
+  var b=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
   return ['nördlich','nordöstlich','östlich','südöstlich','südlich','südwestlich','westlich','nordwestlich'][Math.round(b/45)%8];
 }
 function hintInfo(o,coords){
