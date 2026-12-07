@@ -1012,7 +1012,7 @@ function initMap(){
   var lakes=L.geoJSON(DATA.lakes,{pane:'base',interactive:false,style:{color:'#aacbe4',weight:.5,fillColor:'#cfe3f2',fillOpacity:1}});
   /* Kachelkarten für hohe Zoomstufen: ohne Beschriftung (Namen bleiben Hilfe). Die Vektor-/Bildkarten darunter dienen als Notlösung ohne Internet. */
   var TLOPT={pane:'base',maxZoom:19,errorTileUrl:'',keepBuffer:3};
-  var tPol=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',L.extend({subdomains:'abcd',maxNativeZoom:18,detectRetina:true},TLOPT));
+  var tPol=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',L.extend({maxNativeZoom:16},TLOPT));
   var tTer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',L.extend({minZoom:6,maxNativeZoom:13},TLOPT));
   var tSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',L.extend({maxNativeZoom:19},TLOPT));
   basis.politisch=L.layerGroup([
@@ -1052,7 +1052,7 @@ function initMap(){
     d.appendChild(lb);
     L.DomEvent.disableClickPropagation(d); return d;}});
   new Ctl().addTo(map);
-  L.control.attribution({position:'bottomright',prefix:false}).addAttribution('Karten: © OpenStreetMap-Mitwirkende, © CARTO · Esri, Maxar, Earthstar Geographics · Natural Earth').addTo(map);
+  L.control.attribution({position:'bottomright',prefix:false}).addAttribution('Karten: © OpenStreetMap-Mitwirkende · Esri, Maxar, Earthstar Geographics · Natural Earth').addTo(map);
   setBasis((S&&basis[S.basis])?S.basis:'politisch');
   LAYER_ORDER.concat(['eigen','raum']).forEach(function(k){groups[k]=L.layerGroup().addTo(map);});
   map.on('click',onMapClick);
