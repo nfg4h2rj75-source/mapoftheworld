@@ -213,7 +213,7 @@ assert not _dup, _dup
 core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen', 'dreieckshandel']
 def ids_of(layer): return [o['id'] for o in objs if o['layer'] == layer and o['id'] not in core]
 # Wie viele Objekte pro Schüler aus welcher Gruppe gezogen werden (Summe + Kernobjekte = 40). Zahl hier ändern, dann neu bauen.
-DRAW = dict(gradnetz=1, kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=5, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, geschichte=2)
+DRAW = dict(gradnetz=2, kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, geschichte=2)
 pools = [dict(ids=ids_of(k), draw=n) for k, n in DRAW.items()]
 print('Objekte pro Schüler:', len(core) + sum(DRAW.values()))
 

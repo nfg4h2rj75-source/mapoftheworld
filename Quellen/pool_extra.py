@@ -22,8 +22,10 @@ def mk_pool(objs, region, river, rnd):
     def par(la): return [[lo, la] for lo in range(-180, 181, 10)]
     # --- Gradnetz (Linien)
     ln('aequator', 'Äquator', 'gradnetz', [par(0)], 150)
-    ln('wendekreise', 'Wendekreise (Krebs und Steinbock)', 'gradnetz', [par(23.44), par(-23.44)], 150, legs=True)
-    ln('polarkreise', 'Polarkreise (nördlich und südlich)', 'gradnetz', [par(66.56), par(-66.56)], 150, legs=True)
+    ln('wendekreis_n', 'Wendekreis des Krebses (nördlicher Wendekreis)', 'gradnetz', [par(23.44)], 150)
+    ln('wendekreis_s', 'Wendekreis des Steinbocks (südlicher Wendekreis)', 'gradnetz', [par(-23.44)], 150)
+    ln('polarkreis_n', 'Nördlicher Polarkreis', 'gradnetz', [par(66.56)], 150)
+    ln('polarkreis_s', 'Südlicher Polarkreis', 'gradnetz', [par(-66.56)], 150)
     ln('nullmeridian', 'Nullmeridian', 'gradnetz', [[[0, la] for la in range(-80, 81, 10)]], 150)
     ln('datumsgrenze', 'Datumsgrenze (ungefähr bei 180°)', 'gradnetz', [[[180, 70], [180, 0], [180, -60]]], 600)
     # --- Kontinente
