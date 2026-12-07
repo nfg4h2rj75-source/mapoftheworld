@@ -440,6 +440,7 @@ function popupNode(o){
   if(d.foto&&(/^https:\/\//.test(d.foto)||/^data:image\/jpeg;base64,/.test(d.foto))){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
   (o.fragen||[]).forEach(function(q,i){var a=d.fragen&&d.fragen[i]; if(a&&a.status==='gefunden') n.appendChild(el('div',null,q.f.replace(/\?$/,'')+': '+a.antwort));});
   if(d.quelle) n.appendChild(el('div','hint2','Quelle: '+d.quelle));
+  if(o.foto&&d.hoehe){ var fr0=o.fragen||[], dd=d.fragen||{}; var ok0=fr0.every(function(q,i){var pv=dd[i]||{}; return pv.status==='gefunden'||(pv.versuche||0)>=MAXV;})&&(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV); if(ok0){ var im2=new Image(); im2.src=o.foto.url; im2.referrerPolicy='no-referrer'; im2.alt=o.name; im2.onerror=function(){im2.style.display='none';}; n.appendChild(im2); n.appendChild(el('div','hint2','Foto: '+o.foto.urheber+', '+o.foto.lizenz)); } }
   if(!d.hoehe&&!d.fragenRichtig) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
   return n;
 }
@@ -641,7 +642,7 @@ function renderList(){
       r.appendChild(t);
       var f=S.feats[o.id];
       var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+punkteOf(f):'');
-      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Foto '+(d.foto?'✓':'–')+' · Quelle '+(d.quelle?'✓':'–');}
+      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Foto '+(o.foto?(d.hStatus&&(d.fragenRichtig||0)>=0?'frei nach den Fragen':'–'):'–');}
       r.appendChild(el('div','m',meta));
       if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
       r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
@@ -695,11 +696,8 @@ function renderDetail(o,msg){
   var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
   if(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV){ inH.disabled=true; if(d.hStatus!=='gefunden') t.appendChild(el('div','hint2','Richtig wäre ungefähr: '+o.ref.h.toLocaleString('de-CH'))); }
   t.appendChild(el('div','hint2','Referenz für alle Angaben: deutschsprachige Wikipedia (de.wikipedia.org). Die Fragen kannst du dort beantworten.'));
-  var newFoto, inF=document.createElement('input'); inF.type='file'; inF.accept='image/*';
-  var fw=fld('Foto hochladen (dein eigenes oder ein freies Bild, z. B. von Wikimedia Commons)',inF);
-  var prev=el('div',null,''); if(d.foto&&/^data:image/.test(d.foto)){var pi=new Image(); pi.src=d.foto; pi.style.cssText='max-width:120px;border-radius:6px;margin:4px 0;display:block'; prev.appendChild(pi);} t.appendChild(prev);
-  inF.onchange=function(){ if(!inF.files[0]) return; readPhoto(inF.files[0],function(u){ if(!u){alert('Das Bild konnte nicht gelesen werden.'); return;} newFoto=u; prev.innerHTML=''; var pi=new Image(); pi.src=u; pi.style.cssText='max-width:120px;border-radius:6px;margin:4px 0;display:block'; prev.appendChild(pi); prev.appendChild(el('div','hint2','Foto bereit, drücke «Speichern».')); }); };
-  var inQ=document.createElement('input'); inQ.type='text'; inQ.value=d.quelle||''; fld('Quelle (Name der Webseite)',inQ);
+  var kz=o.kurz?el('div','info',o.kurz):null; if(kz) t.appendChild(kz);
+  var fotoBox=el('div',null,''); t.appendChild(fotoBox);
   var fr=o.fragen||[], dF=d.fragen||{}, inQs=[];
   fr.forEach(function(q,i){
     var pv=dF[i]||{}, ok=pv.status==='gefunden', lock=ok||(pv.versuche||0)>=MAXV;
@@ -709,6 +707,14 @@ function renderDetail(o,msg){
     if(lock&&!ok) t.appendChild(el('div','hint2','Richtig wäre: '+(q.q==='t'?q.a:(q.v+(q.u?' '+q.u:'')))));
     else if(!ok&&pv.versuche===1) t.appendChild(el('div','hint2','Noch 1 Versuch.'));
   });
+  var fertig=(o.foto)&&fr.every(function(q,i){var pv=dF[i]||{}; return pv.status==='gefunden'||(pv.versuche||0)>=MAXV;})&&(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV);
+  if(o.foto){
+    if(fertig){
+      var im=new Image(); im.src=o.foto.url; im.alt=o.name; im.referrerPolicy='no-referrer'; im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0 2px;display:block'; fotoBox.appendChild(im);
+      var cr=el('div','hint2'); cr.appendChild(document.createTextNode('Foto: '+o.foto.urheber+', '+o.foto.lizenz+', '));
+      var la=document.createElement('a'); la.href=o.foto.seite; la.target='_blank'; la.rel='noopener'; la.textContent='Wikimedia Commons'; cr.appendChild(la); fotoBox.appendChild(cr);
+    } else fotoBox.appendChild(el('div','hint2','Ein Foto wird frei, sobald du die Höhe und alle Fragen beantwortet hast.'));
+  }
   var out=el('div',null,''); out.style.marginTop='8px'; t.appendChild(out);
   var b=el('div','btns');
   var sv=el('button','primary','Speichern');
@@ -726,11 +732,11 @@ function renderDetail(o,msg){
       if(st==='gefunden') richtig++; else if(a) msgs.push('Frage '+(i+1)+(nf[i].versuche>=MAXV?' stimmt nicht, die richtige Antwort steht jetzt dort.':' stimmt noch nicht. Du hast noch 1 Versuch.')); else msgs.push('Frage '+(i+1)+' ist noch offen.');
     });
     var hv=(f.detail&&f.detail.hVersuche)||0, hchanged=!(f.detail&&f.detail.hoehe===(isNaN(h)?null:h));
-    f.detail={hoehe:isNaN(h)?null:h, foto:(newFoto!==undefined?newFoto:(d.foto||'')), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hLock?hv:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
+    f.detail={hoehe:isNaN(h)?null:h, foto:'', quelle:'', fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hLock?hv:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
     var pk=ptsDetail(hs,f.detail.hVersuche); fr.forEach(function(q,i){ pk+=ptsDetail(nf[i].status,nf[i].versuche); }); f.detail.punkte=pk; f.detail.punkteMax=1+fr.length;
     save(); renderList();
     var tx={gefunden:'Höhe stimmt ungefähr.', knapp:'Höhe weicht etwas ab. Vergleiche mehrere Quellen.', falsch:'Höhe weicht stark ab. Prüfe deine Quelle.', offen:'Noch keine Höhe eingetragen.'}[hs];
-    var rtxt='Gespeichert. '+tx+' Fragen richtig: '+richtig+' von '+fr.length+'. '+msgs.join(' ')+(f.detail.quelle?'':' Quelle fehlt.');
+    var rtxt='Gespeichert. '+tx+' Fragen richtig: '+richtig+' von '+fr.length+'. '+msgs.join(' ');
     removeFinal(o); drawFinal(o);
     renderDetail(o,rtxt);
   };

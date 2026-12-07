@@ -172,6 +172,11 @@ QS = {
 for _o in objs:
     if _o['id'] in QS:
         _o['fragen'] = QS[_o['id']]
+# Kurztext (Vorlage) und Foto von Wikimedia Commons; erst nach Wikipedia-Abgleich gültig
+for _o in objs:
+    if _o['id'] == 'towerbridge':
+        _o['kurz'] = 'Die Brücke ist eines der bekanntesten Wahrzeichen Londons. Ihre Mitte lässt sich hochklappen, damit auch hohe Schiffe hindurchfahren können. Die beiden Türme sind oben durch Gänge verbunden, die man als Besucher begehen kann.'
+        _o['foto'] = dict(url='https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Tower_Bridge_from_London_City_Hall_2015.jpg/960px-Tower_Bridge_from_London_City_Hall_2015.jpg', seite='https://commons.wikimedia.org/wiki/File:Tower_Bridge_from_London_City_Hall_2015.jpg', urheber='Colin', lizenz='CC BY-SA 4.0')
 
 def route(id_, name, pts, tol=300):
     return dict(id=id_, name=name, layer='geschichte', kind='route', ref=dict(lines=[pts], tol=tol))
