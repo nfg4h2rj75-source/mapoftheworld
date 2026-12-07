@@ -665,6 +665,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		print-color-adjust: exact;
 		}
 	}
+.solb{margin-top:4px;font-size:12px;padding:2px 8px;border:1px solid #1b8a3a;color:#1b8a3a;background:#fff;border-radius:6px;cursor:pointer}
 </style>
 <style>
 :root{--ink:#1f2933;--mute:#6b7785;--line:#d9dee4;--bg:#f6f7f9;--ok:#1b8a4b;--warn:#c77700;--bad:#c0392b;--accent:#2457c5}
@@ -1062,6 +1063,54 @@ function removeFinal(o){
   var f=S.feats[o.id]; if(f&&f._lyr) groups[o.layer].removeLayer(f._lyr);
 }
 
+/* ---------- Lösung anzeigen ---------- */
+var solLayers={}, SOL_COL='#1b8a3a';
+function hideSolution(o){ if(solLayers[o.id]){ map.removeLayer(solLayers[o.id]); delete solLayers[o.id]; } }
+function solutionInfo(o,coords){
+  var d=window.__dbg||{};
+  if(o.kind==='city'||o.kind==='fall'||o.kind==='bau'){
+    var km=Math.round(hav(coords[0][0],coords[0][1],o.ref.pt[0],o.ref.pt[1]));
+    return 'Deine Stecknadel liegt '+km.toLocaleString('de-CH')+' km neben der richtigen Stelle.';
+  }
+  if(o.kind==='island'){
+    var q=coords[0];
+    if(inRings(q[0],q[1],o.ref.rings)) return 'Deine Stecknadel liegt auf der Insel.';
+    return 'Deine Stecknadel liegt etwa '+Math.round(minDist(q,o._edge)).toLocaleString('de-CH')+' km neben der Insel.';
+  }
+  if(o.kind==='river'||o.kind==='route') return 'Du hast etwa '+Math.round(100*d.cov)+' % des richtigen Verlaufs getroffen.';
+  if(o.kind==='area') return 'Deine Fläche stimmt zu etwa '+Math.round(100*Math.min(d.recall,d.prec))+' % mit der richtigen überein.';
+  return '';
+}
+function showSolution(o){
+  hideSolution(o);
+  var g=L.layerGroup(), st={color:SOL_COL,weight:3,dashArray:'8 6',fill:false,interactive:false}, pts=[], f=S.feats[o.id];
+  function ll(c){return [c[1],c[0]];}
+  if(o.ref.pt){
+    L.circleMarker(ll(o.ref.pt),{radius:9,color:SOL_COL,weight:3,fillColor:SOL_COL,fillOpacity:0.25}).addTo(g); pts.push(ll(o.ref.pt));
+    if(f){ L.polyline([ll(f.coords[0]),ll(o.ref.pt)],{color:SOL_COL,weight:2,dashArray:'3 5',interactive:false}).addTo(g); pts.push(ll(f.coords[0])); }
+  }
+  if(o.ref.lines) o.ref.lines.forEach(function(l){ var a=l.map(ll); L.polyline(a,st).addTo(g); pts=pts.concat(a); });
+  if(o.ref.rings) o.ref.rings.forEach(function(r){ var a=r.map(ll); L.polygon(a,st).addTo(g); pts=pts.concat(a); });
+  if(f&&f.coords&&!o.ref.pt) pts=pts.concat(f.coords.map(ll));
+  g.addTo(map); solLayers[o.id]=g;
+  var b=L.latLngBounds(pts); if(b.isValid()) map.fitBounds(b.pad(0.25),{maxZoom:6,animate:false});
+  if(f&&!f.loesung){ f.loesung={zeit:new Date().toISOString(), status:f.status, versuche:f.versuche}; save(); }
+}
+function addSolButton(o){
+  var t=$('tools'); if(!t.className) return;
+  var f=S.feats[o.id]; if(!f) return;
+  var row=el('div','btns');
+  var can=f.status==='gefunden'||f.status==='knapp'||f.versuche>=3||f.loesung;
+  if(can){
+    var b=el('button',null,solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen');
+    b.onclick=function(){ if(solLayers[o.id]) hideSolution(o); else showSolution(o); b.textContent=solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'; };
+    row.appendChild(b);
+  } else {
+    row.appendChild(el('div','hint2','Noch '+(3-f.versuche)+' Versuch(e), dann kannst du die Lösung ansehen.'));
+  }
+  t.appendChild(row);
+}
+
 /* ---------- Zeichnen ---------- */
 function startDraw(o){
   cancelDraw();
@@ -1108,11 +1157,15 @@ function finishDraw(){
   removeFinal(o);
   var prev=S.feats[o.id]||{versuche:0};
   var res=checkObj(o,draw.pts);
-  S.feats[o.id]={coords:draw.pts.slice(), status:res, versuche:prev.versuche+1, zeit:new Date().toISOString(), detail:prev.detail||null,
+  hideSolution(o);
+  S.feats[o.id]={coords:draw.pts.slice(), status:res, versuche:prev.versuche+1, zeit:new Date().toISOString(), detail:prev.detail||null, loesung:prev.loesung||null, nachLoesung:!!prev.loesung,
     hilfen:{karteMitNamen:tileMode==='hilfe', laendernamen:!!(S.laender&&curBasis==='politisch')}};
   map.removeLayer(draw.tmp); draw=null; var done=active; active=null;
   drawFinal(done); save(); renderList();
-  if(done.kind==='fall'||done.kind==='bau') renderDetail(done,MSG[res]); else renderTools(MSG[res]);
+  var info=solutionInfo(done,S.feats[done.id].coords), msg=MSG[res]+(info?' '+info:'');
+  if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
+  if(res==='gefunden'||res==='knapp'){ showSolution(done); msg+=' Grün gestrichelt siehst du die richtige Lösung. Vergleiche: Was hast du anders gemacht?'; if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg); }
+  addSolButton(done);
 }
 function undoPoint(){
   if(!draw) return; draw.pts.pop(); draw.tmp.clearLayers();
@@ -1122,7 +1175,7 @@ function undoPoint(){
   renderTools();
 }
 function deleteFeat(o){
-  removeFinal(o); delete S.feats[o.id]; save(); renderList(); renderTools();
+  hideSolution(o); removeFinal(o); delete S.feats[o.id]; save(); renderList(); renderTools();
 }
 
 /* ---------- Eigene Ebene ---------- */
@@ -1157,6 +1210,7 @@ function renderList(){
       var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuche: '+f.versuche:'');
       if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Foto '+(d.foto?'✓':'–')+' · Sätze '+(d.saetze||0)+'/5';}
       r.appendChild(el('div','m',meta));
+      if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
       r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
       box.appendChild(r);
     });
@@ -1261,7 +1315,7 @@ function setTiles(mode){
 function buildExport(){
   var out={version:VERSION, code:S.code, start:S.start, erzeugt:new Date().toISOString(), hilfeKarteBenutzt:S.hilfe>0, laendernamenBenutzt:!!S.laenderBenutzt,
     objekte:objs.map(function(o){var f=S.feats[o.id]; return {id:o.id,name:o.name,ebene:LAYERS[o.layer].name,typ:KIND_LABEL[KIND_TYPE[o.kind]],
-      status:f?f.status:'offen', versuche:f?f.versuche:0, zeit:f?f.zeit:null, geometrie:f?f.coords:null,
+      status:f?f.status:'offen', versuche:f?f.versuche:0, loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
       hilfen:f?f.hilfen||null:null, steckbrief:(f&&f.detail)?f.detail:null};}),
     eigeneEbene:{name:S.own.name, punkte:S.own.pins},
     meinRaum:S.raum};
