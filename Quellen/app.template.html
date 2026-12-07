@@ -32,6 +32,13 @@ button:disabled{opacity:.45;cursor:default}
 #bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 #listbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 14px;font-size:12px}#listbtns button{font-size:12px;padding:3px 8px}
 #list{flex:1;overflow:auto;padding:6px 0}
+.lay{cursor:pointer;margin:6px 8px 2px;padding:7px 10px;border-radius:8px;user-select:none}
+.lay .arr{width:14px;display:inline-block;color:var(--ink)}
+.lay .cnt{margin-left:auto;font-weight:500;color:var(--ink);text-transform:none;letter-spacing:0}
+.leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:7px 12px;font-size:13px;font-weight:500;color:var(--ink)}
+.leaflet-control-layers-toggle{text-decoration:none}.leaflet-control-layers-toggle::after{content:'Ebenen auf der Karte'}
+.row{border-left-width:4px;border-left-style:solid;border-radius:6px}
+#tools{margin:2px 8px 8px 14px;border:1px solid var(--line);border-left:5px solid var(--lc,#2457c5);border-radius:8px;background:#fff}
 .lay{padding:6px 14px 2px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .lay input{margin:0}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -317,6 +324,7 @@ function countSentences(txt){
 var MSG={gefunden:'Gefunden. Gut gemacht!', knapp:'Knapp daneben. Schau nochmals genau hin.', falsch:'Nicht gefunden. Recherchiere nochmals.'};
 
 /* ---------- Zustand ---------- */
+var toolsEl=null, focusId=null, colMap={};
 var S=null, objs=[], map=null, groups={}, tileLayer=null, tileMode=null, curBasis=null, active=null, draw=null, ownGroup=null, raumPending=null, raumMode=false;
 function storeKey(){return 'weltkarte-'+VERSION+'-'+S.code;}
 var SB={url:'https://kjmzblcqbbekgntalotz.supabase.co', key:'sb_publishable_FRecdNv0dRQUpCFpYB6iZg_pnu_xPqY'};
@@ -516,7 +524,7 @@ function startDraw(o){
   hideSolution(o);
   if(tileMode==='strassen') setTiles(null);
   raumMode=false; ownMode=false;
-  active=o; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
+  active=o; focusId=o.id; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
   if(o.karte&&window._setBasis&&!window._userBasis&&curBasis!==o.karte&&curBasis!=='umriss') window._setBasis(o.karte);
   renderList(); renderTools();
 }
@@ -556,6 +564,7 @@ function finishDraw(){
   if(!draw||!active) return;
   var o=active, t=KIND_TYPE[o.kind], need=t==='point'?1:(t==='line'?2:3);
   if(draw.pts.length<need) return;
+  focusId=o.id;
   removeFinal(o);
   var prev=S.feats[o.id]||{versuche:0};
   var res=checkObj(o,draw.pts);
@@ -599,20 +608,32 @@ function statusOf(o){var f=S.feats[o.id]; return f?f.status:'offen';}
 var STAT_TXT={offen:'offen',gefunden:'gefunden',knapp:'knapp',falsch:'nicht gefunden'};
 var hideDone=false;
 function renderList(){
-  var box=$('list'); box.innerHTML='';
+  var box=$('list'); if(!toolsEl) toolsEl=document.getElementById('tools');
+  if(toolsEl.parentNode) toolsEl.parentNode.removeChild(toolsEl);
+  box.innerHTML='';
   var ok=0, okZ=0, nZ=objs.filter(function(o){return o.layer==='geschichte';}).length;
+  objs.forEach(function(o){ if(statusOf(o)==='gefunden'){ if(o.layer==='geschichte') okZ++; else ok++; } });
   LAYER_ORDER.forEach(function(k){
     var items=objs.filter(function(o){return o.layer===k;}); if(!items.length) return;
-    var h=el('div','lay'); var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=map.hasLayer(groups[k]);
-    cb.title='Ebene ein- oder ausblenden';
+    var nDone=items.filter(function(o){return statusOf(o)==='gefunden';}).length;
+    var isCol=(colMap[k]!==undefined)?colMap[k]:items.every(isFinal);
+    if(focusId&&items.some(function(o){return o.id===focusId;})) isCol=false;
+    var col=LAYERS[k].color;
+    var h=el('div','lay'); h.style.background=col+'22'; h.style.borderLeft='5px solid '+col; h.style.color=col;
+    h.appendChild(el('span','arr',isCol?'▸':'▾'));
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=map.hasLayer(groups[k]);
+    cb.title='Auf der Karte ein- oder ausblenden';
+    cb.onclick=function(ev){ ev.stopPropagation(); };
     cb.onchange=function(){ if(cb.checked) groups[k].addTo(map); else map.removeLayer(groups[k]); };
-    var sw=el('span','sw'); sw.style.background=LAYERS[k].color;
-    h.appendChild(cb); h.appendChild(sw); h.appendChild(el('span',null,LAYERS[k].name+' ('+items.length+')'));
+    h.appendChild(cb); h.appendChild(el('span',null,LAYERS[k].name));
+    h.appendChild(el('span','cnt',nDone+' von '+items.length));
+    h.onclick=function(){ colMap[k]=!isCol; renderList(); };
     box.appendChild(h);
+    if(isCol) return;
     items.forEach(function(o){
-      var st=statusOf(o); if(st==='gefunden'){ if(o.layer==='geschichte') okZ++; else ok++; }
-      if(hideDone&&st==='gefunden'&&!(active&&active.id===o.id)) return;
-      var r=el('div','row'+(active&&active.id===o.id?' act':''));
+      var st=statusOf(o);
+      if(hideDone&&st==='gefunden'&&!(active&&active.id===o.id)&&o.id!==focusId) return;
+      var r=el('div','row'+(active&&active.id===o.id?' act':'')); r.setAttribute('data-id',o.id); r.style.borderLeftColor=LAYERS[k].color;
       var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
       var f=S.feats[o.id];
@@ -625,6 +646,10 @@ function renderList(){
     });
   });
   var nH=objs.length-nZ, pts=0; objs.forEach(function(o){ if(o.layer!=='geschichte') pts+=punkteOf(S.feats[o.id]); });
+  var fr=focusId&&box.querySelector('.row[data-id="'+focusId+'"]');
+  if(fr) fr.parentNode.insertBefore(toolsEl,fr.nextSibling); else box.appendChild(toolsEl);
+  var fo=objs.filter(function(o){return o.id===focusId;})[0]; toolsEl.style.setProperty('--lc',fo?LAYERS[fo.layer].color:'#2457c5');
+  requestAnimationFrame(function(){ if(toolsEl.className==='on'&&toolsEl.parentNode) toolsEl.scrollIntoView({block:'nearest'}); });
   $('bar').firstChild.style.width=(100*ok/nH)+'%';
   $('prog').textContent=ok+' von '+nH+' gefunden · Punkte '+pts+' von '+(2*nH)+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
 }
@@ -657,7 +682,7 @@ function renderTools(msg){
 }
 
 function renderDetail(o,msg){
-  cancelDraw0();
+  cancelDraw0(); focusId=o.id; renderList();
   var f=S.feats[o.id], d=f.detail||{}, t=$('tools'); t.innerHTML=''; t.className='on';
   if(msg) t.appendChild(el('div',null,msg));
   if(f.status!=='gefunden'&&f.versuche<MAXV){ var rb0=el('button','primary','Position neu setzen'); rb0.style.margin='6px 0'; rb0.onclick=function(){startDraw(o);}; t.appendChild(rb0); }
