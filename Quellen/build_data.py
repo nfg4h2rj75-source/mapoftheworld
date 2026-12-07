@@ -215,7 +215,7 @@ objs = [o for o in objs if o['layer'] not in DROP_LAYERS]
 core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen']
 def ids_of(layer): return [o['id'] for o in objs if o['layer'] == layer and o['id'] not in core]
 # Wie viele Objekte pro Schüler aus welcher Gruppe gezogen werden (Summe + Kernobjekte = 40). Zahl hier ändern, dann neu bauen.
-DRAW = dict(kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1)
+DRAW = dict(kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, rekorde=2)
 pools = [dict(ids=ids_of(k), draw=n) for k, n in DRAW.items()]
 print('Objekte pro Schüler:', len(core) + sum(DRAW.values()))
 

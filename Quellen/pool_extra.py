@@ -89,7 +89,7 @@ def mk_pool(objs, region, river, rnd):
     for i, n, rn in [('apennin', 'Apennin', 'APPENNINI'), ('appalachen', 'Appalachen', 'APPALACHIAN MTS.'), ('atlas', 'Atlas-Gebirge', 'ATLAS MOUNTAINS'), ('himalaya', 'Himalaya', 'HIMALAYAS'), ('kaukasus', 'Kaukasus', 'CAUCASUS MTS.'), ('pyrenaeen', 'Pyrenäen', 'PYRENEES'), ('rocky', 'Rocky Mountains', 'ROCKY MOUNTAINS'), ('ural', 'Ural', 'URAL MOUNTAINS')]:
         rg(i, n, 'gebirge', 'area', R(rn))
     pt('montblanc', 'Mont Blanc', 'gebirge', 'city', 6.8644, 45.8326, 15, 50)
-    pt('everest', 'Mount Everest', 'gebirge', 'city', 86.925, 27.9881, 30, 100)
+    pt('everest', 'Mount Everest', 'rekorde', 'city', 86.925, 27.9881, 30, 100)
     pt('denali', 'Denali (Mt. McKinley)', 'gebirge', 'city', -151.0063, 63.0695, 30, 100)
     # --- Städte weltweit
     C = [('peking', 'Peking', 116.407, 39.904), ('dhaka', 'Dhaka', 90.4125, 23.8103), ('jerusalem', 'Jerusalem', 35.2137, 31.7683), ('kapstadt', 'Kapstadt', 18.4241, -33.9249), ('lagos', 'Lagos', 3.3792, 6.5244), ('london', 'London', -0.1276, 51.5074), ('losangeles', 'Los Angeles', -118.2437, 34.0522), ('mekka', 'Mekka', 39.8579, 21.3891), ('moskau', 'Moskau', 37.6173, 55.7558), ('mumbai', 'Mumbai', 72.8777, 19.076), ('paris', 'Paris', 2.3522, 48.8566), ('saopaulo', 'São Paulo', -46.6333, -23.5505), ('washington', 'Washington D.C.', -77.0369, 38.9072),
@@ -123,3 +123,7 @@ def mk_pool(objs, region, river, rnd):
     # --- Naturwunder
     for i, n, lo, la, ok in [('grandcanyon', 'Grand Canyon', -112.1129, 36.1069, 60), ('uluru', 'Uluru', 131.0369, -25.3444, 25), ('totesmeer', 'Totes Meer', 35.5, 31.5, 40), ('baikal', 'Baikalsee', 108.0, 53.5, 120), ('riff', 'Great Barrier Reef', 147.7, -18.3, 350), ('titicaca', 'Titicacasee', -69.35, -15.9, 60), ('victoriasee', 'Victoriasee', 33.0, -1.0, 150), ('kilimandscharo', 'Kilimandscharo', 37.3556, -3.0674, 30), ('uyuni', 'Salar de Uyuni', -67.5, -20.2, 80), ('okavango', 'Okavango-Delta', 22.9, -19.3, 100)]:
         pt(i, n, 'naturwunder', 'city', lo, la, ok, ok * 3)
+
+    # --- Rekorde der Erde (nur Orte, Zahlen und Kurztexte erst nach Wikipedia-Prüfung)
+    for i, n, lo, la, ok in [('maunakea', 'Mauna Kea (Hawaii)', -155.4681, 19.8206, 30), ('chimborazo', 'Chimborazo', -78.8175, -1.4692, 30), ('k2', 'K2', 76.5133, 35.8825, 30), ('aconcagua', 'Aconcagua', -70.0109, -32.6532, 30), ('marianen', 'Marianengraben (tiefste Stelle des Meeres)', 142.2, 11.37, 150), ('deathvalley', 'Death Valley (Badwater)', -116.85, 36.3, 60), ('wostok', 'Wostok-Station (Antarktis)', 106.87, -78.46, 150), ('mawsynram', 'Mawsynram (Indien)', 91.58, 25.3, 40), ('vatikan', 'Vatikanstadt', 12.4534, 41.9029, 5), ('rinconada', 'La Rinconada (Peru)', -69.45, -14.63, 30), ('ushuaia', 'Ushuaia (Argentinien)', -68.3, -54.8, 25), ('longyearbyen', 'Longyearbyen (Spitzbergen)', 15.63, 78.22, 40)]:
+        pt(i, n, 'rekorde', 'city', lo, la, ok, max(10, ok * 4))
