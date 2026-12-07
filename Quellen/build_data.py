@@ -210,10 +210,12 @@ pool_extra.mk_pool(objs, region, river, rnd)
 _new = objs[_n0:]
 _seen = set(); _dup = [o['id'] for o in objs if (o['id'] in _seen) or _seen.add(o['id'])]
 assert not _dup, _dup
-core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen', 'dreieckshandel']
+DROP_LAYERS = ('geschichte', 'gradnetz')  # von Frank am 7.12. gestrichen
+objs = [o for o in objs if o['layer'] not in DROP_LAYERS]
+core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen']
 def ids_of(layer): return [o['id'] for o in objs if o['layer'] == layer and o['id'] not in core]
 # Wie viele Objekte pro Schüler aus welcher Gruppe gezogen werden (Summe + Kernobjekte = 40). Zahl hier ändern, dann neu bauen.
-DRAW = dict(gradnetz=2, kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, geschichte=2)
+DRAW = dict(kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1)
 pools = [dict(ids=ids_of(k), draw=n) for k, n in DRAW.items()]
 print('Objekte pro Schüler:', len(core) + sum(DRAW.values()))
 
