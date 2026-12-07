@@ -421,6 +421,17 @@ function removeFinal(o){
   var f=S.feats[o.id]; if(f&&f._lyr) groups[o.layer].removeLayer(f._lyr);
 }
 
+/* ---------- Versuche und Punkte (2 Versuche pro Auftrag) ---------- */
+var MAXV=2;
+function isFinal(o){var f=S.feats[o.id]; return !!f&&(f.status==='gefunden'||f.versuche>=MAXV);}
+function punkteOf(f){
+  if(!f) return 0;
+  if(f.status==='gefunden') return f.versuche===1?2:1;
+  if(f.status==='knapp') return f.versuche===1?1:0.5;
+  return 0;
+}
+function ptsDetail(st,v){ if(st==='gefunden') return v<=1?1:0.5; if(st==='knapp') return v<=1?0.5:0.25; return 0; }
+
 /* ---------- Lösung anzeigen ---------- */
 var solLayers={}, SOL_COL='#1b8a3a';
 function hideSolution(o){ if(solLayers[o.id]){ map.removeLayer(solLayers[o.id]); delete solLayers[o.id]; } }
@@ -458,20 +469,20 @@ function addSolButton(o){
   var t=$('tools'); if(!t.className) return;
   var f=S.feats[o.id]; if(!f) return;
   var row=el('div','btns');
-  var can=f.status==='gefunden'||f.status==='knapp'||f.versuche>=3||f.loesung;
-  if(can){
-    var b=el('button',null,solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen');
-    b.onclick=function(){ if(solLayers[o.id]) hideSolution(o); else showSolution(o); b.textContent=solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'; };
-    row.appendChild(b);
-  } else {
-    row.appendChild(el('div','hint2','Noch '+(3-f.versuche)+' Versuch(e), dann kannst du die Lösung ansehen.'));
-  }
+  var b=el('button',null,solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen');
+  b.onclick=function(){ if(solLayers[o.id]) hideSolution(o); else showSolution(o); b.textContent=solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'; };
+  row.appendChild(b);
   t.appendChild(row);
 }
 
 /* ---------- Zeichnen ---------- */
 function startDraw(o){
   cancelDraw();
+  if(isFinal(o)){
+    var ff=S.feats[o.id], txt=ff.status==='gefunden'?'Dieser Auftrag ist erledigt.':'Beide Versuche sind gebraucht, dieser Auftrag ist abgeschlossen.';
+    renderTools(txt+' Punkte: '+punkteOf(ff)+' von 2.'); addSolButton(o); return;
+  }
+  hideSolution(o);
   if(tileMode==='strassen') setTiles(null);
   raumMode=false; ownMode=false;
   active=o; draw={pts:[],tmp:L.layerGroup().addTo(map),line:null};
@@ -523,7 +534,13 @@ function finishDraw(){
   drawFinal(done); save(); renderList();
   var info=solutionInfo(done,S.feats[done.id].coords), msg=MSG[res]+(info?' '+info:'');
   if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
-  if(res==='gefunden'||res==='knapp'){ showSolution(done); msg+=' Grün gestrichelt siehst du die richtige Lösung. Vergleiche: Was hast du anders gemacht?'; if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg); }
+  var ff=S.feats[done.id]; ff.punkte=punkteOf(ff);
+  var fin=(res==='gefunden')||ff.versuche>=MAXV;
+  showSolution(done);
+  msg+=' Grün gestrichelt siehst du die richtige Lösung.';
+  msg+= fin ? ' Punkte: '+ff.punkte+' von 2.' : ' Du hast noch einen Versuch. Schau genau, wo deine Zeichnung abweicht, und zeichne nochmals. Der zweite Versuch gibt weniger Punkte.';
+  save();
+  if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
   addSolButton(done);
 }
 function undoPoint(){
@@ -566,7 +583,7 @@ function renderList(){
       var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
       var f=S.feats[o.id];
-      var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuche: '+f.versuche:'');
+      var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+punkteOf(f):'');
       if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Quelle '+(d.quelle?'✓':'–');}
       r.appendChild(el('div','m',meta));
       if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
@@ -574,9 +591,9 @@ function renderList(){
       box.appendChild(r);
     });
   });
-  var nH=objs.length-nZ;
+  var nH=objs.length-nZ, pts=0; objs.forEach(function(o){ if(o.layer!=='geschichte') pts+=punkteOf(S.feats[o.id]); });
   $('bar').firstChild.style.width=(100*ok/nH)+'%';
-  $('prog').textContent=ok+' von '+nH+' gefunden'+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
+  $('prog').textContent=ok+' von '+nH+' gefunden · Punkte '+pts+' von '+(2*nH)+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
 }
 function renderTools(msg){
   var t=$('tools'); t.innerHTML='';
@@ -596,7 +613,6 @@ function renderTools(msg){
     var un=el('button',null,'Rückgängig'); un.disabled=!draw||!draw.pts.length; un.onclick=undoPoint; b.appendChild(un);
   }
   var ca=el('button',null,'Abbrechen'); ca.onclick=cancelDraw; b.appendChild(ca);
-  if(S.feats[active.id]){var de=el('button',null,'Löschen'); de.onclick=function(){var o=active; cancelDraw(); deleteFeat(o);}; b.appendChild(de);}
   t.appendChild(b);
 }
 
@@ -608,33 +624,42 @@ function renderDetail(o,msg){
   t.appendChild(el('strong',null,o.name+': Steckbrief'));
   function fld(lbl,inp){var w=el('div','fld'); w.appendChild(el('label',null,lbl)); w.appendChild(inp); t.appendChild(w); return inp;}
   var inH=document.createElement('input'); inH.type='text'; inH.inputMode='decimal'; inH.value=d.hoehe||''; fld(o.ref.hlabel,inH);
+  if(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV){ inH.disabled=true; if(d.hStatus!=='gefunden') t.appendChild(el('div','hint2','Richtig wäre ungefähr: '+o.ref.h.toLocaleString('de-CH'))); }
   var inF=document.createElement('input'); inF.type='text'; inF.value=d.foto||''; inF.placeholder='https://…'; fld('Link zum Foto (z. B. von Wikimedia Commons)',inF);
   var inQ=document.createElement('input'); inQ.type='text'; inQ.value=d.quelle||''; fld('Quelle (Name der Webseite)',inQ);
   var fr=o.fragen||[], dF=d.fragen||{}, inQs=[];
   fr.forEach(function(q,i){
-    var inp=document.createElement('input'); inp.type='text'; inp.value=(dF[i]&&dF[i].antwort)||''; inp.placeholder=q.q==='z'?('Zahl'+(q.u?' in '+q.u:'')):'Deine Antwort';
-    var ok=dF[i]&&dF[i].status==='gefunden';
+    var pv=dF[i]||{}, ok=pv.status==='gefunden', lock=ok||(pv.versuche||0)>=MAXV;
+    var inp=document.createElement('input'); inp.type='text'; inp.value=pv.antwort||''; inp.placeholder=q.q==='z'?('Zahl'+(q.u?' in '+q.u:'')):'Deine Antwort';
+    if(lock) inp.disabled=true;
     fld('Frage '+(i+1)+(ok?' ✓':'')+': '+q.f,inp); inQs.push(inp);
+    if(lock&&!ok) t.appendChild(el('div','hint2','Richtig wäre: '+(q.q==='t'?q.a:(q.v+(q.u?' '+q.u:'')))));
+    else if(!ok&&pv.versuche===1) t.appendChild(el('div','hint2','Noch 1 Versuch.'));
   });
   var out=el('div',null,''); out.style.marginTop='8px'; t.appendChild(out);
   var b=el('div','btns');
   var sv=el('button','primary','Speichern');
   sv.onclick=function(){
-    var h=parseFloat(String(inH.value).replace(/[’' ]/g,'').replace(',','.'));
-    var hs=checkHoehe(o,h);
+    var hLock=(d.hStatus==='gefunden')||((d.hVersuche||0)>=MAXV);
+    var h=hLock?d.hoehe:parseFloat(String(inH.value).replace(/[’' ]/g,'').replace(',','.'));
+    var hs=hLock?d.hStatus:checkHoehe(o,h);
     var old=(f.detail&&f.detail.fragen)||{}, nf={}, richtig=0, msgs=[];
     fr.forEach(function(q,i){
-      var a=inQs[i].value.trim(), pv=old[i]||{versuche:0}, st=checkFrage(q,a);
+      var pv=old[i]||{versuche:0,antwort:'',status:'offen'};
+      if(pv.status==='gefunden'||pv.versuche>=MAXV){ nf[i]=pv; if(pv.status==='gefunden') richtig++; return; }
+      var a=inQs[i].value.trim(), st=checkFrage(q,a);
       var changed=a!==(pv.antwort||'');
       nf[i]={antwort:a, status:st, versuche:pv.versuche+((changed&&a)?1:0)};
-      if(st==='gefunden') richtig++; else if(a) msgs.push('Frage '+(i+1)+' stimmt noch nicht. Recherchiere genauer.'); else msgs.push('Frage '+(i+1)+' ist noch offen.');
+      if(st==='gefunden') richtig++; else if(a) msgs.push('Frage '+(i+1)+(nf[i].versuche>=MAXV?' stimmt nicht, die richtige Antwort steht jetzt dort.':' stimmt noch nicht. Du hast noch 1 Versuch.')); else msgs.push('Frage '+(i+1)+' ist noch offen.');
     });
     var hv=(f.detail&&f.detail.hVersuche)||0, hchanged=!(f.detail&&f.detail.hoehe===(isNaN(h)?null:h));
-    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
+    f.detail={hoehe:isNaN(h)?null:h, foto:inF.value.trim(), quelle:inQ.value.trim(), fragen:nf, fragenRichtig:richtig, hStatus:hs, hVersuche:hLock?hv:hv+((hchanged&&!isNaN(h))?1:0), zeit:new Date().toISOString()};
+    var pk=ptsDetail(hs,f.detail.hVersuche); fr.forEach(function(q,i){ pk+=ptsDetail(nf[i].status,nf[i].versuche); }); f.detail.punkte=pk; f.detail.punkteMax=1+fr.length;
     save(); renderList();
     var tx={gefunden:'Höhe stimmt ungefähr.', knapp:'Höhe weicht etwas ab. Vergleiche mehrere Quellen.', falsch:'Höhe weicht stark ab. Prüfe deine Quelle.', offen:'Noch keine Höhe eingetragen.'}[hs];
-    out.textContent='Gespeichert. '+tx+' Fragen richtig: '+richtig+' von '+fr.length+'. '+msgs.join(' ')+(f.detail.quelle?'':' Quelle fehlt.');
+    var rtxt='Gespeichert. '+tx+' Fragen richtig: '+richtig+' von '+fr.length+'. '+msgs.join(' ')+(f.detail.quelle?'':' Quelle fehlt.');
     removeFinal(o); drawFinal(o);
+    renderDetail(o,rtxt);
   };
   b.appendChild(sv);
   var rs=el('button',null,'Position neu setzen'); rs.onclick=function(){startDraw(o);}; b.appendChild(rs);
@@ -688,7 +713,7 @@ function setTiles(mode){
 function buildExport(){
   var out={version:VERSION, code:S.code, start:S.start, erzeugt:new Date().toISOString(), hilfeKarteBenutzt:S.hilfe>0, laendernamenBenutzt:!!S.laenderBenutzt,
     objekte:objs.map(function(o){var f=S.feats[o.id]; return {id:o.id,name:o.name,ebene:LAYERS[o.layer].name,typ:KIND_LABEL[KIND_TYPE[o.kind]],
-      status:f?f.status:'offen', versuche:f?f.versuche:0, zusatz:o.layer==='geschichte', loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
+      status:f?f.status:'offen', versuche:f?f.versuche:0, zusatz:o.layer==='geschichte', punkte:punkteOf(f), punkteMax:2, loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
       hilfen:f?f.hilfen||null:null, steckbrief:(f&&f.detail)?f.detail:null};}),
     eigeneEbene:{name:S.own.name, punkte:S.own.pins},
     meinRaum:S.raum};
