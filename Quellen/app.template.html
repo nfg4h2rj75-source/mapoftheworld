@@ -428,6 +428,7 @@ function drawFinal(o){
   else lyr=L.polygon(ll,style(o.layer));
   var fd=(f.detail&&f.detail.foto)||'';
   if(/^data:image\/jpeg;base64,/.test(fd)){var tn=el('div','ftip'); var ti=new Image(); ti.src=fd; ti.alt=o.name; tn.appendChild(ti); tn.appendChild(el('div',null,o.name)); lyr.bindTooltip(tn,{sticky:true,direction:'top',className:'fototip'});}
+  else if(o.foto&&isFinal(o)){var tn2=el('div','ftip'); var ti2=new Image(); ti2.src=o.foto.url; ti2.referrerPolicy='no-referrer'; ti2.alt=o.name; ti2.onerror=function(){ti2.style.display='none';}; tn2.appendChild(ti2); tn2.appendChild(el('div',null,o.name)); lyr.bindTooltip(tn2,{sticky:true,direction:'top',className:'fototip'});}
   else lyr.bindTooltip(o.name,{sticky:true});
   if(o.kind==='fall'||o.kind==='bau') lyr.bindPopup(function(){return popupNode(o);},{maxWidth:260});
   lyr.addTo(g);
@@ -440,7 +441,7 @@ function popupNode(o){
   if(d.foto&&(/^https:\/\//.test(d.foto)||/^data:image\/jpeg;base64,/.test(d.foto))){var im=new Image(); im.src=d.foto; im.referrerPolicy='no-referrer'; im.alt=o.name; im.onerror=function(){im.style.display='none';}; n.appendChild(im);}
   (o.fragen||[]).forEach(function(q,i){var a=d.fragen&&d.fragen[i]; if(a&&a.status==='gefunden') n.appendChild(el('div',null,q.f.replace(/\?$/,'')+': '+a.antwort));});
   if(d.quelle) n.appendChild(el('div','hint2','Quelle: '+d.quelle));
-  if(o.foto&&d.hoehe){ var fr0=o.fragen||[], dd=d.fragen||{}; var ok0=fr0.every(function(q,i){var pv=dd[i]||{}; return pv.status==='gefunden'||(pv.versuche||0)>=MAXV;})&&(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV); if(ok0){ var im2=new Image(); im2.src=o.foto.url; im2.referrerPolicy='no-referrer'; im2.alt=o.name; im2.onerror=function(){im2.style.display='none';}; n.appendChild(im2); n.appendChild(el('div','hint2','Foto: '+o.foto.urheber+', '+o.foto.lizenz)); } }
+  if(o.foto){ var ok0=isFinal(o); if(ok0){ var im2=new Image(); im2.src=o.foto.url; im2.referrerPolicy='no-referrer'; im2.alt=o.name; im2.onerror=function(){im2.style.display='none';}; n.appendChild(im2); n.appendChild(el('div','hint2','Foto: '+o.foto.urheber+', '+o.foto.lizenz)); } }
   if(!d.hoehe&&!d.fragenRichtig) n.appendChild(el('div','hint2','Noch kein Steckbrief. Klicke das Objekt in der Liste an.'));
   return n;
 }
@@ -707,13 +708,12 @@ function renderDetail(o,msg){
     if(lock&&!ok) t.appendChild(el('div','hint2','Richtig wäre: '+(q.q==='t'?q.a:(q.v+(q.u?' '+q.u:'')))));
     else if(!ok&&pv.versuche===1) t.appendChild(el('div','hint2','Noch 1 Versuch.'));
   });
-  var fertig=(o.foto)&&fr.every(function(q,i){var pv=dF[i]||{}; return pv.status==='gefunden'||(pv.versuche||0)>=MAXV;})&&(d.hStatus==='gefunden'||(d.hVersuche||0)>=MAXV);
   if(o.foto){
-    if(fertig){
+    if(isFinal(o)){
       var im=new Image(); im.src=o.foto.url; im.alt=o.name; im.referrerPolicy='no-referrer'; im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0 2px;display:block'; fotoBox.appendChild(im);
       var cr=el('div','hint2'); cr.appendChild(document.createTextNode('Foto: '+o.foto.urheber+', '+o.foto.lizenz+', '));
       var la=document.createElement('a'); la.href=o.foto.seite; la.target='_blank'; la.rel='noopener'; la.textContent='Wikimedia Commons'; cr.appendChild(la); fotoBox.appendChild(cr);
-    } else fotoBox.appendChild(el('div','hint2','Ein Foto wird frei, sobald du die Höhe und alle Fragen beantwortet hast.'));
+    } else fotoBox.appendChild(el('div','hint2','Ein Foto wird frei, sobald du das Objekt gefunden hast.'));
   }
   var out=el('div',null,''); out.style.marginTop='8px'; t.appendChild(out);
   var b=el('div','btns');
