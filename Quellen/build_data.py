@@ -245,6 +245,25 @@ for _o in objs:
     if _o['id'] in FOTOS:
         _o['foto'] = FOTOS[_o['id']]
 
+# Kurztexte der Bauwerke (Entwurf 8.12.2026, noch nicht gegen Wikipedia gelesen)
+KURZ = {
+ "eiffelturm": "Der Turm entstand für eine Weltausstellung und sollte danach eigentlich wieder abgebaut werden. Er blieb stehen und ist heute eines der meistbesuchten Wahrzeichen der Welt. Lange Zeit war er das höchste Bauwerk der Erde.",
+ "burj": "Dieses Hochhaus ist das höchste Gebäude der Welt und hat über 160 Stockwerke. Sein Grundriss ist von einer Wüstenblume inspiriert. Die Spitze ist so hoch, dass man sie noch aus weiter Entfernung sieht.",
+ "goldengate": "Die Hängebrücke überspannt die Einfahrt zu einer grossen Meeresbucht. Bei ihrer Eröffnung hatte sie die grösste Spannweite aller Hängebrücken der Welt. Ihre rote Farbe heisst «International Orange» und fällt auch im Nebel auf.",
+ "gotthard": "Der Tunnel führt als Teil der Neuen Eisenbahn-Alpentransversale tief unter einem Gebirge hindurch und ist der längste Eisenbahntunnel der Welt. Weil er so tief liegt, fahren die Züge fast ohne Steigung. Das verkürzt die Reisezeit zwischen Nord und Süd.",
+ "cheops": "Die Pyramide diente als Grabmal für einen Pharao des Alten Ägypten. Sie ist das einzige der sieben Weltwunder der Antike, das noch steht. Die Steinblöcke wurden ohne Maschinen aufgeschichtet.",
+ "oper": "Das Opernhaus steht direkt am Hafen und sein Dach erinnert an Segel. Es ist eines der bekanntesten Gebäude des 20. Jahrhunderts und gehört zum UNESCO-Welterbe. Gebaut wurde es viel länger und teurer als geplant.",
+ "taipei": "Dieses Hochhaus war nach seiner Fertigstellung das höchste Gebäude der Welt. Seine Form erinnert an einen Bambus mit acht Abschnitten. Weil es in einer Gegend mit Erdbeben und Taifunen steht, braucht es eine besondere Bauweise.",
+ "hoover": "Der Damm ist eine riesige Staumauer in einer Schlucht mitten in der Wüste. Er wurde während der Weltwirtschaftskrise gebaut und liefert Strom für mehrere Bundesstaaten. Der Stausee dahinter gehört zu den grössten des Landes.",
+ "millau": "Das Viadukt ist eine Schrägseilbrücke über ein tiefes Tal in Südfrankreich. Sie gehört zu den höchsten Brücken der Welt. Die Fahrbahn wird von sieben schlanken Pfeilern getragen.",
+ "kolosseum": "Das Amphitheater war der Schauplatz von Gladiatorenkämpfen und Tierhetzen. Es fasste zehntausende Zuschauer, die durch viele Eingänge schnell hinein und hinaus gelangten. Heute ist es eine Ruine, weil Erdbeben und Steinraub Teile zerstört haben.",
+ "cntower": "Der Turm wurde als Fernseh- und Funkturm gebaut. Jahrzehntelang war er das höchste freistehende Bauwerk der Welt. Besucher können oben auf einem Glasboden stehen und senkrecht in die Tiefe schauen.",
+ "tajmahal": "Das Grabmal aus weissem Marmor gehört zum UNESCO-Welterbe. Ein Herrscher des Mogulreichs liess es errichten, die Bauzeit dauerte über 20 Jahre. Die vier Türme an den Ecken sind leicht nach aussen geneigt."
+}
+for _o in objs:
+    if _o['id'] in KURZ:
+        _o['kurz'] = KURZ[_o['id']]
+
 def route(id_, name, pts, tol=300):
     return dict(id=id_, name=name, layer='geschichte', kind='route', ref=dict(lines=[pts], tol=tol))
 
