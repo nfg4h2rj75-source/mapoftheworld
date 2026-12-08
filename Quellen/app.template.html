@@ -710,7 +710,7 @@ function renderDetail(o,msg){
   });
   if(o.foto){
     if(isFinal(o)){
-      var im=new Image(); im.src=o.foto.url; im.alt=o.name; im.referrerPolicy='no-referrer'; im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0 2px;display:block'; fotoBox.appendChild(im);
+      var im=new Image(); im.src=o.foto.url; im.alt=o.name; im.referrerPolicy='no-referrer'; im.style.cssText='max-width:100%;max-height:320px;border-radius:8px;margin:8px 0 2px;display:block'; fotoBox.appendChild(im);
       var cr=el('div','hint2'); cr.appendChild(document.createTextNode('Foto: '+o.foto.urheber+', '+o.foto.lizenz+', '));
       var la=document.createElement('a'); la.href=o.foto.seite; la.target='_blank'; la.rel='noopener'; la.textContent='Wikimedia Commons'; cr.appendChild(la); fotoBox.appendChild(cr);
     } else fotoBox.appendChild(el('div','hint2','Ein Foto wird frei, sobald du das Objekt gefunden hast.'));

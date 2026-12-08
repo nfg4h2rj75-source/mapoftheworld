@@ -178,6 +178,73 @@ for _o in objs:
         _o['kurz'] = 'Die Brücke ist eines der bekanntesten Wahrzeichen Londons. Ihre Mitte lässt sich hochklappen, damit auch hohe Schiffe hindurchfahren können. Die beiden Türme sind oben durch Gänge verbunden, die man als Besucher begehen kann.'
         _o['foto'] = dict(url='https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Tower_Bridge_from_London_City_Hall_2015.jpg/960px-Tower_Bridge_from_London_City_Hall_2015.jpg', seite='https://commons.wikimedia.org/wiki/File:Tower_Bridge_from_London_City_Hall_2015.jpg', urheber='Colin', lizenz='CC BY-SA 4.0')
 
+# Fotos der Bauwerke (Wikimedia Commons, Auswahl Frank 8.12.2026); Cheops und Gotthard noch ohne Foto
+FOTOS = {
+ "eiffelturm": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/960px-Tour_Eiffel_Wikimedia_Commons.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons.jpg",
+  "urheber": "Benh Lieu Song",
+  "lizenz": "Public domain"
+ },
+ "burj": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Burj_Khalifa_(16260269606).jpg/960px-Burj_Khalifa_(16260269606).jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(16260269606).jpg",
+  "urheber": "Laika ac",
+  "lizenz": "CC BY-SA 2.0"
+ },
+ "goldengate": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach,_March_2018.jpg/960px-Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach,_March_2018.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach,_March_2018.jpg",
+  "urheber": "Frank Schulenburg",
+  "lizenz": "CC BY-SA 4.0"
+ },
+ "oper": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Sydney_(AU),_Opera_House_--_2019_--_3061-4.jpg/960px-Sydney_(AU),_Opera_House_--_2019_--_3061-4.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Opera_House_--_2019_--_3061-4.jpg",
+  "urheber": "Dietmar Rabich",
+  "lizenz": "CC BY-SA 4.0"
+ },
+ "taipei": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Taipei_Taiwan_Taipei-101-Tower-01.jpg/960px-Taipei_Taiwan_Taipei-101-Tower-01.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Taipei_Taiwan_Taipei-101-Tower-01.jpg",
+  "urheber": "CEphoto, Uwe Aranas",
+  "lizenz": "CC BY-SA 3.0"
+ },
+ "hoover": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Hoover_Dam_and_Black_Canyon_seen_from_the_Mike_O'Callaghan%E2%80%93Pat_Tillman_Memorial_Bridge,_panorama,_Arizona%E2%80%93Nevada.jpg/960px-Hoover_Dam_and_Black_Canyon_seen_from_the_Mike_O'Callaghan%E2%80%93Pat_Tillman_Memorial_Bridge,_panorama,_Arizona%E2%80%93Nevada.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Hoover_Dam_and_Black_Canyon_seen_from_the_Mike_O'Callaghan%E2%80%93Pat_Tillman_Memorial_Bridge,_panorama,_Arizona%E2%80%93Nevada.jpg",
+  "urheber": "Christian David",
+  "lizenz": "CC BY-SA 4.0"
+ },
+ "millau": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Creissels_et_Viaduct_de_Millau.jpg/960px-Creissels_et_Viaduct_de_Millau.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Creissels_et_Viaduct_de_Millau.jpg",
+  "urheber": "Stefan Krause",
+  "lizenz": "CC BY-SA 3.0"
+ },
+ "kolosseum": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Colosseum_in_Rome,_Italy_-_April_2007.jpg/960px-Colosseum_in_Rome,_Italy_-_April_2007.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
+  "urheber": "Diliff",
+  "lizenz": "CC BY-SA 2.5"
+ },
+ "cntower": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Toronto_-_ON_-_Toronto_Harbourfront7.jpg/960px-Toronto_-_ON_-_Toronto_Harbourfront7.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Toronto_-_ON_-_Toronto_Harbourfront7.jpg",
+  "urheber": "Wladyslaw",
+  "lizenz": "CC BY-SA 3.0"
+ },
+ "tajmahal": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Taj_Mahal,_Agra,_India_edit2.jpg/960px-Taj_Mahal,_Agra,_India_edit2.jpg",
+  "seite": "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg",
+  "urheber": "Yann, bearbeitet von King of Hearts",
+  "lizenz": "CC BY-SA 4.0"
+ }
+}
+for _o in objs:
+    if _o['id'] in FOTOS:
+        _o['foto'] = FOTOS[_o['id']]
+
 def route(id_, name, pts, tol=300):
     return dict(id=id_, name=name, layer='geschichte', kind='route', ref=dict(lines=[pts], tol=tol))
 
