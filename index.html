@@ -746,7 +746,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="login">
   <div class="box">
     <h1>Meine Weltkarte</h1>
-    <p>Gib deinen persönlichen Code ein. Er bestimmt, welche Objekte du auf deiner Karte eintragen musst. Dein Code ist nur für dich.</p>
+    <p>Gib deinen persönlichen Code ein. Dein Stand wird unter diesem Code gespeichert. Dein Code ist nur für dich.</p>
     <input id="code" type="text" placeholder="Code, z. B. TEST-01" autocomplete="off" autocapitalize="characters">
     <div id="err"></div>
     <div style="margin-top:12px"><button class="primary" id="go">Los geht's</button></div>
@@ -1339,7 +1339,7 @@ function renderList(){
       var st=statusOf(o);
       if(hideDone&&st==='gefunden'&&!(active&&active.id===o.id)&&o.id!==focusId) return;
       var r=el('div','row'+(active&&active.id===o.id?' act':'')); r.setAttribute('data-id',o.id); r.style.borderLeftColor=LAYERS[k].color;
-      var t=el('div','t'); t.appendChild(el('span',null,o.name)); if(isKern(o)) t.appendChild(el('span','kern','Kern')); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
+      var t=el('div','t'); var nm=el('span',null,o.name); if(isKern(o)) nm.appendChild(el('span','kern','Kern')); t.appendChild(nm); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
       var f=S.feats[o.id];
       var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+fmtP(objPts(o))+' von '+maxPts(o):' · '+maxPts(o)+(maxPts(o)===1?' Punkt':' Punkte'));
