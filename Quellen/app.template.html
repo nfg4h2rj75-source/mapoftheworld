@@ -122,8 +122,8 @@ button:disabled{opacity:.45;cursor:default}
     </details>
     <div id="foot">
       <button id="help">Hilfe: Karte mit Namen</button>
-      <button id="exp" class="primary">Abgabe erzeugen</button>
-      <div class="hint">Die Hilfe-Karte wird in deiner Abgabe vermerkt.</div>
+      <button id="exp" class="primary" style="display:none">Abgabe erzeugen</button>
+      <div class="hint">Dein Stand wird automatisch gespeichert. Die Hilfe-Karte wird vermerkt.</div>
     </div>
     <div id="out"><textarea id="outTxt" readonly></textarea><div style="margin-top:6px;display:flex;gap:6px"><button id="cp">Kopieren</button><button id="dl">Als Datei speichern</button></div></div>
   </div>
@@ -456,7 +456,7 @@ function punkteOf(f){
 }
 function ptsDetail(st,v){ if(st==='gefunden') return v<=1?1:0.5; if(st==='knapp') return v<=1?0.5:0.25; return 0; }
 /* ---------- Punkte nach Schwierigkeit, Kern und Note ---------- */
-var ZIEL=240;
+var ZIEL=240, FIX_NIV=null; /* Niveau steckt im Code: Code beginnt mit S oder R, dann 5 Zeichen */
 var KERN={}; (DATA.core||[]).forEach(function(i){KERN[i]=1;});
 function isKern(o){return !!KERN[o.id];}
 function maxPts(o){ if(o.kind==='bau'||o.kind==='fall') return 3; return KIND_TYPE[o.kind]==='point'?1:2; }
@@ -480,7 +480,7 @@ function showNote(){
     card.innerHTML=''; var lvl=S.niveau||'S', pts=totalPts(), pct=Math.min(100,100*pts/ZIEL), g=gradeOf(pct,lvl);
     card.appendChild(el('strong',null,'Meine Note (vorläufig)'));
     var sw=el('div',null); sw.style.margin='8px 0';
-    ['S','R'].forEach(function(l){ var b=el('button',l===lvl?'primary':null,'Niveau '+l); b.style.marginRight='6px'; b.onclick=function(){ S.niveau=l; save(); paint(); }; sw.appendChild(b); });
+    (FIX_NIV?[lvl]:['S','R']).forEach(function(l){ var b=el('button',l===lvl?'primary':null,'Niveau '+l); b.style.marginRight='6px'; b.onclick=function(){ S.niveau=l; save(); paint(); }; sw.appendChild(b); });
     card.appendChild(sw);
     var big=el('div',null,(Math.round(g*10)/10).toLocaleString('de-CH')); big.style.cssText='font-size:42px;font-weight:700;margin:4px 0'; card.appendChild(big);
     card.appendChild(el('div',null,'Punkte: '+fmtP(pts)+' von '+ZIEL+' ('+Math.round(pct)+' %)'));
@@ -835,6 +835,7 @@ function buildExport(){
 /* ---------- Start ---------- */
 function start(code,srv,vorname){
   S=loadState(code,srv); objs=objSet(code);
+  FIX_NIV=/^[SR][A-HJ-NP-Z2-9]{5}$/.test(code)?code.charAt(0):null; if(FIX_NIV) S.niveau=FIX_NIV;
   $('login').style.display='none'; $('app').className='on';
   $('who').textContent=(vorname?vorname+' · ':'')+'Code: '+code;
   initMap(); initListBtns();
