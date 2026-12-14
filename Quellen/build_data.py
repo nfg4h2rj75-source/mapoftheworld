@@ -303,11 +303,12 @@ _seen = set(); _dup = [o['id'] for o in objs if (o['id'] in _seen) or _seen.add(
 assert not _dup, _dup
 DROP_LAYERS = ('geschichte', 'gradnetz')  # von Frank am 7.12. gestrichen
 objs = [o for o in objs if o['layer'] not in DROP_LAYERS]
-core = ['bern', 'rhein', 'nil', 'island', 'sahara', 'alpen']
+# Kern für alle Schüler (Vorschlag 14.12.2026, von Frank bestätigt); alle übrigen Objekte sind Wahlobjekte
+core = ["asien", "afrika", "nordamerika", "suedamerika", "antarktis", "europa", "australien", "atlantik", "pazifik", "indischer", "mittelmeer", "nordsee", "ostsee", "schwarzes", "rotes", "karibik", "kaspi", "rhein", "nil", "donau", "amazonas", "mississippi", "jangtse", "ganges", "wolga", "kongo", "rhone", "sueskanal", "panamakanal", "alpen", "anden", "himalaya", "rocky", "ural", "pyrenaeen", "atlas", "sahara", "atacama", "namib", "amazonasbecken", "taiga", "island", "madagaskar", "groenland", "britinseln", "japan", "neuseeland", "skandinavien", "iberien", "apennin_hi", "arabhi", "bern", "london", "paris", "berlin", "rom", "madrid", "wien", "moskau", "istanbul", "kairo", "newyork", "washington", "rio", "peking", "tokio", "neudelhi", "sydney", "kapstadt", "ch_zuerich", "ch_basel", "ch_genf", "ch_lausanne", "ch_luzern", "ch_stgallen", "ch_lugano", "ch_chur", "ch_laupen", "ch_thun", "ch_freiburg", "ch_matterhorn", "ch_jungfrau", "ch_genfersee", "ch_bodensee", "ch_vierwaldst", "ch_thunersee", "ch_murtensee", "ch_aare", "ch_jura", "eiffelturm", "cheops", "kolosseum", "gotthard", "goldengate", "tajmahal", "niagara", "rheinfall", "vesuv", "aetna", "grandcanyon", "kilimandscharo", "totesmeer", "everest", "marianen"]
 def ids_of(layer): return [o['id'] for o in objs if o['layer'] == layer and o['id'] not in core]
 # Wie viele Objekte pro Schüler aus welcher Gruppe gezogen werden (Summe + Kernobjekte = 40). Zahl hier ändern, dann neu bauen.
 DRAW = dict(kontinente=1, wuesten=2, inseln=3, meere=2, fluesse=3, gebirge=2, staedte=4, schweiz=4, wasserfaelle=2, bauwerke=3, vulkane=2, naturwunder=1, rekorde=2)
-pools = [dict(ids=ids_of(k), draw=n) for k, n in DRAW.items()]
+pools = []  # keine Ziehung mehr: Kern für alle, Wahlobjekte frei (DRAW bleibt als alter Stand stehen)
 print('Objekte pro Schüler:', len(core) + sum(DRAW.values()))
 
 # Basiskarte: Laender ohne Beschriftung, Seen

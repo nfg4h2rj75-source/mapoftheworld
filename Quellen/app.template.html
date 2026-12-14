@@ -28,6 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 #head{padding:12px 14px;border-bottom:1px solid var(--line)}
 #head h1{font-size:16px;margin:0}
 #head .sub{font-size:12px;color:var(--mute);margin-top:2px}
+.kern{font-size:10px;font-weight:700;background:#2f6fed;color:#fff;border-radius:8px;padding:1px 6px;margin-left:6px}
 #bar{height:7px;background:#e6e9ee;border-radius:4px;margin-top:8px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 #listbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 14px;font-size:12px}#listbtns button{font-size:12px;padding:3px 8px}
@@ -212,13 +213,8 @@ function mulberry(a){
   return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 }
 function objSet(code){
-  var rnd=mulberry(seedFrom(code)), ids=DATA.core.slice();
-  DATA.pools.forEach(function(pg){
-    var pool=pg.ids.slice();
-    for(var i=pool.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)); var t=pool[i]; pool[i]=pool[j]; pool[j]=t;}
-    ids=ids.concat(pool.slice(0,pg.draw));
-  });
-  return DATA.objs.filter(function(o){return ids.indexOf(o.id)>=0;});
+  /* Kern für alle, alle übrigen Objekte sind Wahlobjekte; keine Ziehung mehr */
+  return DATA.objs.slice();
 }
 
 /* ---------- Referenzdaten vorbereiten (einmalig) ---------- */
@@ -459,6 +455,44 @@ function punkteOf(f){
   return 0;
 }
 function ptsDetail(st,v){ if(st==='gefunden') return v<=1?1:0.5; if(st==='knapp') return v<=1?0.5:0.25; return 0; }
+/* ---------- Punkte nach Schwierigkeit, Kern und Note ---------- */
+var ZIEL=240;
+var KERN={}; (DATA.core||[]).forEach(function(i){KERN[i]=1;});
+function isKern(o){return !!KERN[o.id];}
+function maxPts(o){ if(o.kind==='bau'||o.kind==='fall') return 3; return KIND_TYPE[o.kind]==='point'?1:2; }
+function objPts(o){
+  var f=S.feats[o.id]; if(!f) return 0;
+  var qP=punkteOf(f)/2, Q=qP;
+  if(o.kind==='bau'||o.kind==='fall'){ var d=f.detail, qS=(d&&d.punkteMax)?d.punkte/d.punkteMax:0; Q=(qP+qS)/2; }
+  return maxPts(o)*Q;
+}
+function totalPts(){ var p=0; objs.forEach(function(o){ p+=objPts(o); }); return p; }
+function fmtP(x){ return (Math.round(x*100)/100).toLocaleString('de-CH'); }
+function gradeOf(pct,lvl){ var hi=(lvl==='R')?93:96, g; if(pct>=60) g=4+2*(pct-60)/(hi-60); else g=1+3*pct/60; return Math.max(1,Math.min(6,g)); }
+function ptsForGrade(g,lvl){ var hi=(lvl==='R')?93:96, pct=(g<=4)?60*(g-1)/3:60+(g-4)/2*(hi-60); return Math.ceil(ZIEL*pct/100); }
+function showNote(){
+  var old=$('noteBox'); if(old) old.parentNode.removeChild(old);
+  var box=el('div',null); box.id='noteBox'; box.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  var card=el('div',null); card.style.cssText='background:#fff;border-radius:12px;padding:18px;max-width:400px;width:100%;font-size:15px;line-height:1.45';
+  box.appendChild(card); document.body.appendChild(box);
+  box.onclick=function(ev){ if(ev.target===box) box.parentNode.removeChild(box); };
+  function paint(){
+    card.innerHTML=''; var lvl=S.niveau||'S', pts=totalPts(), pct=Math.min(100,100*pts/ZIEL), g=gradeOf(pct,lvl);
+    card.appendChild(el('strong',null,'Meine Note (vorläufig)'));
+    var sw=el('div',null); sw.style.margin='8px 0';
+    ['S','R'].forEach(function(l){ var b=el('button',l===lvl?'primary':null,'Niveau '+l); b.style.marginRight='6px'; b.onclick=function(){ S.niveau=l; save(); paint(); }; sw.appendChild(b); });
+    card.appendChild(sw);
+    var big=el('div',null,(Math.round(g*10)/10).toLocaleString('de-CH')); big.style.cssText='font-size:42px;font-weight:700;margin:4px 0'; card.appendChild(big);
+    card.appendChild(el('div',null,'Punkte: '+fmtP(pts)+' von '+ZIEL+' ('+Math.round(pct)+' %)'));
+    card.appendChild(el('div',null,'Auf eine halbe Note gerundet: '+(Math.round(g*2)/2).toLocaleString('de-CH')));
+    var nx=Math.floor(g)+1; if(nx<=6){ card.appendChild(el('div',null,'Für die '+nx+' brauchst du '+ptsForGrade(nx,lvl)+' Punkte, dir fehlen noch '+Math.max(0,ptsForGrade(nx,lvl)-Math.floor(pts))+'.')); }
+    var h=el('div','hint2','Das ist eine Zwischenrechnung. Die endgültige Note legt deine Lehrperson fest.'); h.style.marginTop='8px'; card.appendChild(h);
+    var c=el('button','primary','Schliessen'); c.style.marginTop='10px'; c.onclick=function(){ box.parentNode.removeChild(box); }; card.appendChild(c);
+  }
+  paint();
+}
+function ensureNoteBtn(){ if($('noteBtn')) return; var b=el('button','primary','Meine Note?'); b.id='noteBtn'; b.style.marginTop='8px'; b.onclick=showNote; $('prog').parentNode.appendChild(b); }
+
 
 /* ---------- Lösung anzeigen ---------- */
 var solLayers={}, SOL_COL='#1b8a3a';
@@ -524,7 +558,7 @@ function startDraw(o){
   cancelDraw();
   if(isFinal(o)){
     var ff=S.feats[o.id], txt=ff.status==='gefunden'?'Dieser Auftrag ist erledigt.':'Beide Versuche sind gebraucht, dieser Auftrag ist abgeschlossen.';
-    renderTools(txt+' Punkte: '+punkteOf(ff)+' von 2.'); addSolButton(o); return;
+    renderTools(txt+' Punkte: '+fmtP(objPts(o))+' von '+maxPts(o)+'.'); addSolButton(o); return;
   }
   hideSolution(o);
   if(tileMode==='strassen') setTiles(null);
@@ -581,7 +615,7 @@ function finishDraw(){
   var ff=S.feats[done.id]; ff.punkte=punkteOf(ff);
   var fin=(res==='gefunden')||ff.versuche>=MAXV;
   var info=solutionInfo(done,S.feats[done.id].coords,fin), msg=MSG[res]+(info?' '+info:'');
-  if(fin){ showSolution(done); msg+=' Grün gestrichelt siehst du die richtige Lösung. Punkte: '+ff.punkte+' von 2.'; }
+  if(fin){ showSolution(done); msg+=' Grün gestrichelt siehst du die richtige Lösung. Punkte bisher: '+fmtP(objPts(done))+' von '+maxPts(done)+'.'+((done.kind==='bau'||done.kind==='fall')?' Den Rest holst du im Steckbrief.':''); }
   else msg+=' Du hast noch einen Versuch (gibt weniger Punkte). Die Lösung siehst du erst nach dem letzten Versuch.';
   save();
   if(done.kind==='fall'||done.kind==='bau') renderDetail(done,msg); else renderTools(msg);
@@ -619,7 +653,7 @@ function renderList(){
   var ok=0, okZ=0, nZ=objs.filter(function(o){return o.layer==='geschichte';}).length;
   objs.forEach(function(o){ if(statusOf(o)==='gefunden'){ if(o.layer==='geschichte') okZ++; else ok++; } });
   LAYER_ORDER.forEach(function(k){
-    var items=objs.filter(function(o){return o.layer===k;}); if(!items.length) return;
+    var items=objs.filter(function(o){return o.layer===k;}).sort(function(a,b){return (isKern(b)?1:0)-(isKern(a)?1:0);}); if(!items.length) return;
     var nDone=items.filter(function(o){return statusOf(o)==='gefunden';}).length;
     var isCol=(colMap[k]!==undefined)?colMap[k]:items.every(isFinal);
     if(focusId&&items.some(function(o){return o.id===focusId;})) isCol=false;
@@ -639,24 +673,24 @@ function renderList(){
       var st=statusOf(o);
       if(hideDone&&st==='gefunden'&&!(active&&active.id===o.id)&&o.id!==focusId) return;
       var r=el('div','row'+(active&&active.id===o.id?' act':'')); r.setAttribute('data-id',o.id); r.style.borderLeftColor=LAYERS[k].color;
-      var t=el('div','t'); t.appendChild(el('span',null,o.name)); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
+      var t=el('div','t'); t.appendChild(el('span',null,o.name)); if(isKern(o)) t.appendChild(el('span','kern','Kern')); t.appendChild(el('span','chip '+st,STAT_TXT[st]));
       r.appendChild(t);
       var f=S.feats[o.id];
-      var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+punkteOf(f):'');
-      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Foto '+(o.foto?(d.hStatus&&(d.fragenRichtig||0)>=0?'frei nach den Fragen':'–'):'–');}
+      var meta=KIND_LABEL[KIND_TYPE[o.kind]]+(f?' · Versuch '+f.versuche+' von '+MAXV+' · Punkte '+fmtP(objPts(o))+' von '+maxPts(o):' · '+maxPts(o)+(maxPts(o)===1?' Punkt':' Punkte'));
+      if(o.kind==='fall'||o.kind==='bau'){var d=(f&&f.detail)||{}; meta+=' · Steckbrief: '+(d.hStatus==='gefunden'?'Höhe ✓':(d.hoehe?'Höhe ?':'Höhe –'))+' · Fragen '+(d.fragenRichtig||0)+'/'+((o.fragen||[]).length)+' · Foto '+(o.foto?(isFinal(o)?'frei':'–'):'–');}
       r.appendChild(el('div','m',meta));
       if(f&&f.loesung){ var lb=el('button','solb',solLayers[o.id]?'Lösung ausblenden':'Lösung zeigen'); lb.onclick=function(ev){ ev.stopPropagation(); if(solLayers[o.id]) hideSolution(o); else showSolution(o); renderList(); }; r.appendChild(lb); }
       r.onclick=function(){ if((o.kind==='fall'||o.kind==='bau')&&S.feats[o.id]) renderDetail(o); else startDraw(o); };
       box.appendChild(r);
     });
   });
-  var nH=objs.length-nZ, pts=0; objs.forEach(function(o){ if(o.layer!=='geschichte') pts+=punkteOf(S.feats[o.id]); });
+  var nK=objs.filter(isKern).length, okK=objs.filter(function(o){return isKern(o)&&statusOf(o)==='gefunden';}).length, pts=totalPts();
   var fr=focusId&&box.querySelector('.row[data-id="'+focusId+'"]');
   if(fr) fr.parentNode.insertBefore(toolsEl,fr.nextSibling); else box.appendChild(toolsEl);
   var fo=objs.filter(function(o){return o.id===focusId;})[0]; toolsEl.style.setProperty('--lc',fo?LAYERS[fo.layer].color:'#2457c5');
   requestAnimationFrame(function(){ if(toolsEl.className==='on'&&toolsEl.parentNode) toolsEl.scrollIntoView({block:'nearest'}); });
-  $('bar').firstChild.style.width=(100*ok/nH)+'%';
-  $('prog').textContent=ok+' von '+nH+' gefunden · Punkte '+pts+' von '+(2*nH)+(nZ?' · Zusatz: '+okZ+' von '+nZ:'');
+  $('bar').firstChild.style.width=Math.min(100,100*pts/ZIEL)+'%';
+  $('prog').textContent='Kern '+okK+' von '+nK+' gefunden · Wahl '+(ok-okK)+' · Punkte '+fmtP(pts)+' von '+ZIEL; ensureNoteBtn();
 }
 document.addEventListener('DOMContentLoaded',function(){});
 function initListBtns(){
@@ -791,7 +825,7 @@ function setTiles(mode){
 function buildExport(){
   var out={version:VERSION, code:S.code, start:S.start, erzeugt:new Date().toISOString(), hilfeKarteBenutzt:S.hilfe>0, laendernamenBenutzt:!!S.laenderBenutzt,
     objekte:objs.map(function(o){var f=S.feats[o.id]; return {id:o.id,name:o.name,ebene:LAYERS[o.layer].name,typ:KIND_LABEL[KIND_TYPE[o.kind]],
-      status:f?f.status:'offen', versuche:f?f.versuche:0, zusatz:o.layer==='geschichte', punkte:punkteOf(f), punkteMax:2, loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
+      status:f?f.status:'offen', versuche:f?f.versuche:0, zusatz:o.layer==='geschichte', punkte:objPts(o), punkteMax:maxPts(o), kern:isKern(o), loesungGesehen:(f&&f.loesung)?f.loesung:null, nachLoesungNeuGezeichnet:!!(f&&f.nachLoesung), zeit:f?f.zeit:null, geometrie:f?f.coords:null,
       hilfen:f?f.hilfen||null:null, steckbrief:(f&&f.detail)?f.detail:null};}),
     eigeneEbene:{name:S.own.name, punkte:S.own.pins},
     meinRaum:S.raum};
